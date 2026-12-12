@@ -1,0 +1,20 @@
+{
+  "name": "briefready",
+  "version": "1.0.0",
+  "description": "Turn informal client project requests into a structured, editable 6-part project brief using Google Gemini.",
+  "type": "module",
+  "main": "server.js",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node --watch server.js",
+    "check": "node --check server.js && node --check api/index.js && node --check \"api/[...slug].js\""
+  },
+  "dependencies": {
+    "@google/genai": "^3.8.0",
+    "dotenv": "^16.4.5",
+    "express": "^4.21.2"
+  }
+}

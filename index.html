@@ -1,0 +1,2303 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>BriefReady — Raw Idea. To Realistic Work.</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --navy: #0F1B2D;
+      --indigo-deep: #2E1A6B;
+      --blue: #2563EB;
+      --violet: #7C3AED;
+      --teal: #0D9488;
+      --amber: #F59E0B;
+      --rose: #F43F5E;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      overflow-x: hidden;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background: linear-gradient(180deg, #F1F5FB 0%, #F8FAFC 100%);
+      color: #0F1B2D;
+      min-height: 100vh;
+      scroll-behavior: smooth;
+    }
+
+    .hero-backdrop {
+      position: relative;
+      background:
+        radial-gradient(ellipse 48% 85% at 74% 48%, rgba(168, 85, 247, 0.36), transparent 64%),
+        radial-gradient(ellipse 40% 70% at 88% 30%, rgba(13, 148, 136, 0.28), transparent 62%),
+        radial-gradient(ellipse 36% 60% at 58% 72%, rgba(245, 158, 11, 0.16), transparent 62%),
+        linear-gradient(125deg, #0F1B2D 0%, #1B224A 48%, #2E1A6B 100%);
+      overflow: hidden;
+    }
+
+    .hero-rays {
+      position: absolute;
+      inset: -45% -10% auto -10%;
+      height: 170%;
+      pointer-events: none;
+      background:
+        conic-gradient(from 200deg at 64% 0%, transparent 0deg, rgba(147, 197, 253, 0.12) 16deg, transparent 32deg, rgba(196, 181, 253, 0.12) 50deg, transparent 70deg);
+      filter: blur(18px);
+    }
+
+    #bg-3d-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100vh;
+      z-index: 1;
+      pointer-events: none;
+    }
+
+    .app-layer {
+      position: relative;
+      z-index: 10;
+    }
+
+    .workspace-card {
+      background: rgba(255, 255, 255, 0.96);
+      border: 1px solid rgba(203, 213, 225, 0.78);
+      box-shadow:
+        0 18px 40px -16px rgba(15, 27, 45, 0.12),
+        0 4px 12px -4px rgba(37, 99, 235, 0.06);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+    }
+
+    .editor-shell {
+      border: 1.5px solid rgba(165, 180, 252, 0.75);
+      background: #FFFFFF;
+      box-shadow: inset 0 1px 3px rgba(15, 27, 45, 0.04);
+      transition: border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+    .editor-shell:focus-within {
+      border-color: #2563EB;
+      box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
+    }
+
+    .btn-primary-grad {
+      background: linear-gradient(90deg, #4F46E5 0%, #2563EB 48%, #0D9488 100%);
+      box-shadow: 0 8px 20px -6px rgba(37, 99, 235, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.35);
+      transition: transform 0.16s ease, box-shadow 0.16s ease, filter 0.16s ease;
+    }
+    .btn-primary-grad:hover:not(:disabled) {
+      transform: translateY(-1px);
+      filter: brightness(1.05);
+      box-shadow: 0 12px 24px -6px rgba(13, 148, 136, 0.45);
+    }
+    .btn-primary-grad:disabled {
+      opacity: 0.72;
+      cursor: not-allowed;
+    }
+
+    .sample-chip-btn {
+      box-shadow: 0 4px 10px -3px rgba(15, 27, 45, 0.2), inset 0 1px 0 rgba(255, 255, 255, 0.32);
+      transition: transform 0.16s ease, filter 0.16s ease, box-shadow 0.16s ease;
+    }
+    .sample-chip-btn:hover {
+      transform: translateY(-1px);
+      filter: brightness(1.05);
+      box-shadow: 0 8px 16px -4px rgba(15, 27, 45, 0.25);
+    }
+
+    @keyframes orbitSpin {
+      0% { transform: rotateX(64deg) rotateY(-18deg) rotateZ(0deg); }
+      100% { transform: rotateX(64deg) rotateY(-18deg) rotateZ(360deg); }
+    }
+    @keyframes orbitSpinReverse {
+      0% { transform: rotateX(58deg) rotateY(24deg) rotateZ(360deg); }
+      100% { transform: rotateX(58deg) rotateY(24deg) rotateZ(0deg); }
+    }
+    @keyframes corePulse {
+      0%, 100% { transform: translateY(0px) scale(1); }
+      50% { transform: translateY(-4px) scale(1.03); }
+    }
+    @keyframes chipBob {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-4px); }
+    }
+
+    .hero-orbit-stage {
+      perspective: 900px;
+      transform-style: preserve-3d;
+    }
+
+    .orbit-ring-1 {
+      position: absolute;
+      width: 132px;
+      height: 132px;
+      border-radius: 9999px;
+      border: 2px solid transparent;
+      background:
+        linear-gradient(rgba(15, 27, 45, 0), rgba(15, 27, 45, 0)) padding-box,
+        conic-gradient(from 0deg, #93C5FD, #C4B5FD, #FDE68A, #5EEAD4, #93C5FD) border-box;
+      -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 3px), #000 calc(100% - 2px));
+      mask: radial-gradient(farthest-side, transparent calc(100% - 3px), #000 calc(100% - 2px));
+      animation: orbitSpin 14s linear infinite;
+      opacity: 0.85;
+    }
+
+    .orbit-ring-2 {
+      position: absolute;
+      width: 102px;
+      height: 102px;
+      border-radius: 9999px;
+      border: 2px solid transparent;
+      background:
+        linear-gradient(rgba(15, 27, 45, 0), rgba(15, 27, 45, 0)) padding-box,
+        conic-gradient(from 180deg, #5EEAD4, #93C5FD, #FDBA74, #C4B5FD, #5EEAD4) border-box;
+      -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 3px), #000 calc(100% - 2px));
+      mask: radial-gradient(farthest-side, transparent calc(100% - 3px), #000 calc(100% - 2px));
+      animation: orbitSpinReverse 10s linear infinite;
+      opacity: 0.8;
+    }
+
+    .hero-prism-core {
+      width: 58px;
+      height: 58px;
+      border-radius: 16px;
+      background: linear-gradient(135deg, rgba(255, 255, 255, 0.34), rgba(167, 139, 250, 0.36), rgba(94, 234, 212, 0.34));
+      border: 1.5px solid rgba(255, 255, 255, 0.65);
+      box-shadow: 0 12px 28px rgba(15, 27, 45, 0.32), inset 0 2px 6px rgba(255, 255, 255, 0.7);
+      backdrop-filter: blur(10px);
+      animation: corePulse 4.5s ease-in-out infinite;
+    }
+
+    .chip-float-1 { animation: chipBob 4.2s ease-in-out infinite; }
+    .chip-float-2 { animation: chipBob 4.8s ease-in-out 0.6s infinite; }
+    .chip-float-3 { animation: chipBob 4.5s ease-in-out 1.1s infinite; }
+    .chip-float-4 { animation: chipBob 5.1s ease-in-out 1.6s infinite; }
+
+    @keyframes scanBeam {
+      0% { transform: translateY(-100%); opacity: 0; }
+      20% { opacity: 0.92; }
+      80% { opacity: 0.92; }
+      100% { transform: translateY(420%); opacity: 0; }
+    }
+    @keyframes scanHueShift {
+      0% { background-position: 0% 50%; }
+      50% { background-position: 100% 50%; }
+      100% { background-position: 0% 50%; }
+    }
+    .scan-overlay {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      overflow: hidden;
+      border-radius: 0.75rem;
+      z-index: 25;
+      background: linear-gradient(120deg, rgba(124, 58, 237, 0.06), rgba(37, 99, 235, 0.06), rgba(13, 148, 136, 0.06));
+      backdrop-filter: blur(1px);
+    }
+    .scan-beam {
+      height: 26%;
+      width: 100%;
+      background: linear-gradient(
+        90deg,
+        rgba(124, 58, 237, 0.28) 0%,
+        rgba(37, 99, 235, 0.32) 22%,
+        rgba(56, 189, 248, 0.35) 44%,
+        rgba(13, 148, 136, 0.32) 66%,
+        rgba(245, 158, 11, 0.28) 84%,
+        rgba(244, 63, 94, 0.28) 100%
+      );
+      background-size: 220% 220%;
+      border-bottom: 2px solid rgba(255, 255, 255, 0.88);
+      box-shadow: 0 8px 24px rgba(37, 99, 235, 0.25);
+      animation: scanBeam 1.4s ease-in-out infinite, scanHueShift 2.2s linear infinite;
+    }
+
+    .clarity-fill {
+      background: linear-gradient(90deg, #0D9488 0%, #2563EB 52%, #F59E0B 100%);
+    }
+
+    #context-fields.hidden, #output-grid.hidden, .gap-resolve-form.hidden {
+      display: none !important;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .orbit-ring-1, .orbit-ring-2, .hero-prism-core,
+      .chip-float-1, .chip-float-2, .chip-float-3, .chip-float-4,
+      .scan-beam { animation: none !important; }
+      .btn-primary-grad, .sample-chip-btn { transition: none !important; }
+    }
+  </style>
+</head>
+<body class="flex min-h-screen flex-col antialiased">
+
+  <canvas id="bg-3d-canvas" aria-hidden="true"></canvas>
+
+  <!-- Toast Notification -->
+  <div id="toast" role="status" aria-live="polite" class="fixed bottom-20 right-5 z-50 hidden items-center gap-2 rounded-xl bg-[#0F1B2D] px-4 py-3 text-sm font-medium text-white shadow-xl border border-white/15">
+    <span class="inline-flex h-5 w-5 items-center justify-center rounded-full bg-teal-500 text-xs font-bold text-white">&#10003;</span>
+    <span id="toast-msg">Copied to clipboard!</span>
+  </div>
+
+  <!-- 1. TOP HERO SECTION -->
+  <header class="hero-backdrop relative">
+    <div class="hero-rays" aria-hidden="true"></div>
+
+    <div class="app-layer mx-auto w-full max-w-6xl px-4 py-5 sm:px-6 lg:px-8 lg:py-6">
+      <!-- Top Brand & Status Bar -->
+      <div class="mb-4 flex flex-wrap items-center justify-between gap-2">
+        <div class="flex flex-wrap items-center gap-2.5 sm:gap-3">
+          <span class="inline-flex items-center gap-1.5 rounded-full border border-white/25 bg-white/10 px-3 py-1 text-[11px] font-medium text-slate-100 backdrop-blur-md sm:text-xs">
+            <span>&#10022;</span>
+            <span>Turn Chaos Into Clarity</span>
+          </span>
+          <span class="inline-flex items-center gap-1.5 text-xs font-extrabold tracking-widest text-white uppercase sm:text-sm">
+            <span class="text-sky-300">&#10022;</span>
+            <span>BRIEFREADY</span>
+          </span>
+        </div>
+
+        <div class="flex items-center gap-2">
+          <span id="server-status-pill" class="inline-flex items-center gap-1.5 rounded-full border border-white/20 bg-white/10 px-2.5 py-1 text-[11px] font-medium text-slate-100 backdrop-blur-md">
+            <span id="server-status-dot" class="h-2 w-2 rounded-full bg-emerald-400"></span>
+            <span id="server-status-text">Checking AI...</span>
+          </span>
+          <button
+            id="jump-history-btn"
+            type="button"
+            class="hidden sm:inline-flex items-center gap-1 rounded-lg border border-white/25 bg-white/10 px-2.5 py-1 text-[11px] font-semibold text-white transition hover:bg-white/15"
+          >
+            <span>Saved Projects</span>
+          </button>
+          <button
+            id="mobile-menu-btn"
+            type="button"
+            aria-label="Jump to sample ideas"
+            class="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-white/25 bg-white/10 text-white backdrop-blur-md lg:hidden"
+          >
+            <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16" />
+            </svg>
+          </button>
+        </div>
+      </div>
+
+      <!-- Hero Grid -->
+      <div class="flex flex-col gap-5 lg:flex-row lg:items-center lg:justify-between">
+        <div class="max-w-2xl space-y-2.5">
+          <h1 class="text-3xl font-extrabold tracking-tight text-white sm:text-4xl lg:text-[2.35rem] lg:leading-tight">
+            <span>Raw Idea.</span>
+            <span class="block sm:inline bg-gradient-to-r from-[#60A5FA] via-[#38BDF8] to-[#2DD4BF] bg-clip-text text-transparent">
+              To Realistic Work.
+            </span>
+          </h1>
+
+          <p class="text-sm text-slate-200/90 sm:text-[15px]">
+            Paste any messy idea and get a clean, professional brief in seconds.
+          </p>
+
+          <div class="flex flex-wrap items-center gap-3 pt-1.5">
+            <button
+              id="hero-try-btn"
+              type="button"
+              class="btn-primary-grad inline-flex items-center gap-2 rounded-xl px-4 py-2.5 text-xs font-bold text-white sm:text-sm"
+            >
+              <span>Try It Now</span>
+              <span>&rarr;</span>
+            </button>
+            <button
+              id="hero-example-btn"
+              type="button"
+              class="inline-flex items-center gap-2 rounded-xl border border-white/35 bg-white/85 px-4 py-2.5 text-xs font-semibold text-[#0F1B2D] shadow-sm transition hover:bg-white sm:text-sm"
+            >
+              <span class="inline-flex h-4 w-4 items-center justify-center rounded-full border border-slate-500 text-[9px]">&#9654;</span>
+              <span>See Example</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Right: 3D Gyroscopic Core + 4 Frosted Chips -->
+        <div class="hero-orbit-stage relative mx-auto flex w-full max-w-[310px] shrink-0 items-center justify-center lg:mx-0" style="height: 150px;">
+          <div class="orbit-ring-1" aria-hidden="true"></div>
+          <div class="orbit-ring-2" aria-hidden="true"></div>
+
+          <div class="hero-prism-core relative z-10 flex items-center justify-center text-white" aria-hidden="true">
+            <svg class="h-6 w-6 drop-shadow" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M9.813 15.904L9 18.75l-.813-2.846a4.5 4.5 0 00-3.09-3.09L2.25 12l2.846-.813a4.5 4.5 0 003.09-3.09L9 5.25l.813 2.846a4.5 4.5 0 003.09 3.09L15.75 12l-2.846.813a4.5 4.5 0 00-3.09 3.09z" />
+            </svg>
+          </div>
+
+          <div class="chip-float-1 absolute left-2 top-2 z-20 flex items-center gap-1.5 rounded-full border border-emerald-200/80 bg-emerald-50/90 px-3 py-1 text-[11px] font-semibold text-emerald-800 shadow-md backdrop-blur-md">
+            <span>&#10003;</span><span>Confirmed</span>
+          </div>
+          <div class="chip-float-2 absolute right-2 top-2 z-20 flex items-center gap-1.5 rounded-full border border-amber-200/80 bg-amber-50/90 px-3 py-1 text-[11px] font-semibold text-amber-800 shadow-md backdrop-blur-md">
+            <span>?</span><span>Unclear</span>
+          </div>
+          <div class="chip-float-3 absolute bottom-2 left-2 z-20 flex items-center gap-1.5 rounded-full border border-rose-200/80 bg-rose-50/90 px-3 py-1 text-[11px] font-semibold text-rose-800 shadow-md backdrop-blur-md">
+            <span>&#9888;</span><span>Missing</span>
+          </div>
+          <div class="chip-float-4 absolute bottom-2 right-2 z-20 flex items-center gap-1.5 rounded-full border border-blue-200/80 bg-blue-50/90 px-3 py-1 text-[11px] font-semibold text-blue-800 shadow-md backdrop-blur-md">
+            <span>&#9776;</span><span>Checklist</span>
+          </div>
+          <span id="hero-domain-badge" class="sr-only">General Website</span>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- 2. MAIN WORKSPACE -->
+  <main class="app-layer mx-auto w-full max-w-6xl flex-1 px-4 py-6 sm:px-6 lg:px-8 space-y-5">
+    <section aria-label="Paste Your Request" class="workspace-card relative overflow-hidden rounded-2xl p-4 sm:p-6">
+      <div class="grid grid-cols-1 gap-6 lg:grid-cols-12">
+        <!-- Left Editor Column -->
+        <div class="flex flex-col lg:col-span-8">
+          <div class="mb-3 flex flex-wrap items-center justify-between gap-2">
+            <div class="flex items-center gap-2">
+              <span class="inline-flex h-7 w-7 items-center justify-center rounded-lg bg-violet-100 text-[#7C3AED]">
+                <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M12 18.75a6 6 0 006-6v-1.5m-6 7.5a6 6 0 01-6-6v-1.5m6 7.5v3.75m-3.75 0h7.5M12 15.75a3 3 0 01-3-3V4.5a3 3 0 116 0v8.25a3 3 0 01-3 3z" />
+                </svg>
+              </span>
+              <h2 class="text-base font-bold text-[#0F1B2D] sm:text-lg" id="input-heading">Paste Your Request</h2>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-2">
+              <!-- Mode Toggle -->
+              <div class="inline-flex rounded-lg border border-slate-200 bg-slate-100 p-0.5 text-[11px] font-semibold" role="group" aria-label="Analysis mode">
+                <button id="mode-standard-btn" type="button" class="rounded-md bg-white px-2.5 py-1 text-[#0F1B2D] shadow-sm transition">
+                  Standard Brief
+                </button>
+                <button id="mode-revision-btn" type="button" class="rounded-md px-2.5 py-1 text-slate-600 transition hover:text-[#0F1B2D] disabled:opacity-45 disabled:cursor-not-allowed" disabled>
+                  Follow-Up / Revision
+                </button>
+              </div>
+              <span class="inline-flex items-center gap-1 rounded-full bg-gradient-to-r from-[#6366F1] to-[#0D9488] px-3 py-1 text-[11px] font-bold text-white shadow-sm">
+                <span>&#9679;</span>
+                <span>AI Powered</span>
+                <span>&#10022;</span>
+              </span>
+            </div>
+          </div>
+
+          <!-- Optional Project Context Toggle -->
+          <div class="mb-3">
+            <button id="toggle-context-btn" type="button" aria-expanded="false" class="inline-flex items-center gap-1.5 text-xs font-semibold text-indigo-700 hover:text-indigo-900">
+              <span id="context-chevron">&#9656;</span>
+              <span>Optional Scope Context (Title, Domain, Timeline, Budget, Audience)</span>
+            </button>
+            <div id="context-fields" class="mt-2.5 hidden grid grid-cols-1 gap-2.5 rounded-xl border border-slate-200 bg-slate-50/80 p-3 sm:grid-cols-2 lg:grid-cols-5">
+              <input id="meta-title" type="text" placeholder="Project title" class="rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs text-slate-800 focus:border-blue-500 focus:outline-none" />
+              <input id="meta-domain" type="text" placeholder="Domain hint" class="rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs text-slate-800 focus:border-blue-500 focus:outline-none" />
+              <input id="meta-timeline" type="text" placeholder="Timeline hint" class="rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs text-slate-800 focus:border-blue-500 focus:outline-none" />
+              <input id="meta-budget" type="text" placeholder="Budget hint" class="rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs text-slate-800 focus:border-blue-500 focus:outline-none" />
+              <input id="meta-audience" type="text" placeholder="Target audience" class="rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs text-slate-800 focus:border-blue-500 focus:outline-none sm:col-span-2 lg:col-span-1" />
+            </div>
+          </div>
+
+          <div class="editor-shell relative overflow-hidden flex flex-1 flex-col justify-between rounded-xl p-3 sm:p-4">
+            <div id="scan-container"></div>
+            <label for="request-input" class="sr-only">Project request text</label>
+            <textarea
+              id="request-input"
+              rows="6"
+              maxlength="20000"
+              class="w-full flex-1 resize-y bg-transparent text-sm leading-relaxed text-[#0F1B2D] placeholder-slate-400 focus:outline-none sm:text-[15px]"
+              placeholder="Project idea or request..."
+            ></textarea>
+
+            <div class="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-2.5">
+              <div class="flex flex-wrap items-center gap-2">
+                <button
+                  id="paste-btn"
+                  type="button"
+                  class="inline-flex items-center gap-1.5 rounded-lg border border-blue-200 bg-blue-50/80 px-2.5 py-1 text-xs font-semibold text-blue-700 transition hover:bg-blue-100"
+                >
+                  <svg class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2" />
+                  </svg>
+                  <span>Paste</span>
+                </button>
+                <button
+                  id="clear-btn"
+                  type="button"
+                  class="inline-flex items-center gap-1.5 rounded-lg border border-rose-200 bg-rose-50/80 px-2.5 py-1 text-xs font-semibold text-rose-700 transition hover:bg-rose-100"
+                >
+                  <svg class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                  </svg>
+                  <span>Clear</span>
+                </button>
+                <button
+                  id="cycle-samples-btn"
+                  type="button"
+                  class="inline-flex items-center gap-1.5 rounded-lg border border-amber-200 bg-amber-50/90 px-2.5 py-1 text-xs font-semibold text-amber-800 transition hover:bg-amber-100"
+                >
+                  <svg class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M9.663 17h4.673M12 3v1m6.364 1.636l-.707.707M21 12h-1M4 12H3m3.343-5.657l-.707-.707m2.828 9.9a5 5 0 117.072 0l-.548.547A3.374 3.374 0 0014 18.469V19a2 2 0 11-4 0v-.531c0-.895-.356-1.754-.988-2.386l-.548-.547z" />
+                  </svg>
+                  <span>Samples</span>
+                </button>
+              </div>
+              <div class="flex items-center gap-3">
+                <span class="hidden sm:inline text-[11px] text-slate-400">Ctrl/Cmd + Enter</span>
+                <span id="char-count" class="text-xs font-medium text-slate-400">0 / 20,000</span>
+              </div>
+            </div>
+          </div>
+
+          <p id="input-error" role="alert" class="mt-2.5 hidden rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-2 text-xs font-medium text-rose-700"></p>
+        </div>
+
+        <!-- Right Sample Scenarios & Analyse Column -->
+        <div id="samples-panel" class="flex flex-col justify-between gap-4 lg:col-span-4 lg:border-l lg:border-slate-200/80 lg:pl-6">
+          <div class="space-y-3">
+            <div>
+              <p class="mb-2 flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-slate-500">
+                <svg class="h-3.5 w-3.5 text-slate-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M9.663 17h4.673M12 3v1m6.364 1.636l-.707.707M21 12h-1M4 12H3m3.343-5.657l-.707-.707m2.828 9.9a5 5 0 117.072 0l-.548.547A3.374 3.374 0 0014 18.469V19a2 2 0 11-4 0v-.531c0-.895-.356-1.754-.988-2.386l-.548-.547z" />
+                </svg>
+                <span>DEMO CLIENT SCENARIOS:</span>
+              </p>
+              <div class="flex flex-col gap-1.5">
+                <button type="button" data-scenario="whatsapp" class="scenario-btn rounded-xl border border-indigo-200 bg-indigo-50/75 px-3 py-1.5 text-left text-xs font-semibold text-indigo-900 transition hover:bg-indigo-100">
+                  Vague WhatsApp Client
+                </button>
+                <button type="button" data-scenario="scopeCreep" class="scenario-btn rounded-xl border border-amber-200 bg-amber-50/75 px-3 py-1.5 text-left text-xs font-semibold text-amber-900 transition hover:bg-amber-100">
+                  Mid-Project Scope Creep
+                </button>
+                <button type="button" data-scenario="detailedSpec" class="scenario-btn rounded-xl border border-teal-200 bg-teal-50/75 px-3 py-1.5 text-left text-xs font-semibold text-teal-900 transition hover:bg-teal-100">
+                  Detailed Spec with Edge Cases
+                </button>
+              </div>
+            </div>
+
+            <div>
+              <p class="mb-2 text-[11px] font-bold uppercase tracking-wider text-slate-500">SAMPLE IDEAS:</p>
+              <div class="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-2">
+                <button type="button" data-sample="Build a modern website quickly — e.g. portfolio site with pricing, contact form, and blog. Target audience: freelancers and small businesses wanting fast, clean design." class="sample-btn sample-chip-btn flex items-center gap-2 rounded-xl bg-gradient-to-r from-[#3B82F6] to-[#2563EB] px-3 py-2 text-xs font-semibold text-white">
+                  <svg class="h-3.5 w-3.5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M21 12a9 9 0 01-9 9m9-9a9 9 0 00-9-9m9 9H3m9 9a9 9 0 01-9-9m9 9c1.657 0 3-4.03 3-9s-1.343-9-3-9m0 18c-1.657 0-3-4.03-3-9s1.343-9 3-9m-9 9a9 9 0 019-9" />
+                  </svg>
+                  <span class="truncate">Vague Website</span>
+                </button>
+
+                <button type="button" data-sample="Build an iOS and Android fitness app with user login, workout tracker, and push notifications in 6 weeks." class="sample-btn sample-chip-btn flex items-center gap-2 rounded-xl bg-gradient-to-r from-[#14B8A6] to-[#0D9488] px-3 py-2 text-xs font-semibold text-white">
+                  <svg class="h-3.5 w-3.5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M12 18h.01M8 21h8a2 2 0 002-2V5a2 2 0 00-2-2H8a2 2 0 00-2 2v14a2 2 0 002 2z" />
+                  </svg>
+                  <span class="truncate">Mobile App</span>
+                </button>
+
+                <button type="button" data-sample="Need an e-commerce store with 5 pages, product gallery, and Stripe checkout by next Friday. Make it look clean." class="sample-btn sample-chip-btn flex items-center gap-2 rounded-xl bg-gradient-to-r from-[#8B5CF6] to-[#7C3AED] px-3 py-2 text-xs font-semibold text-white">
+                  <svg class="h-3.5 w-3.5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z" />
+                  </svg>
+                  <span class="truncate">E-Commerce</span>
+                </button>
+
+                <button type="button" data-sample="Create an AI customer support chatbot for our SaaS dashboard with analytics charts. Keep it simple and affordable." class="sample-btn sample-chip-btn flex items-center gap-2 rounded-xl bg-gradient-to-r from-[#FBBF24] to-[#F59E0B] px-3 py-2 text-xs font-semibold text-white">
+                  <svg class="h-3.5 w-3.5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M5 3v4M3 5h4M6 17v4m-2-2h4m5-16l2.286 6.857L21 12l-5.714 2.143L13 21l-2.286-6.857L5 12l5.714-2.143L13 3z" />
+                  </svg>
+                  <span class="truncate">AI / SaaS</span>
+                </button>
+
+                <button type="button" data-sample="Redesign our Figma UI/UX portfolio and landing page soon so it looks professional." class="sample-btn sample-chip-btn col-span-2 sm:col-span-1 lg:col-span-2 flex items-center gap-2 rounded-xl bg-gradient-to-r from-[#FB7185] to-[#F43F5E] px-3 py-2 text-xs font-semibold text-white">
+                  <svg class="h-3.5 w-3.5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z" />
+                  </svg>
+                  <span class="truncate">UI/UX Redesign</span>
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <button
+            id="analyse-btn"
+            type="button"
+            class="btn-primary-grad inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl px-5 py-2.5 text-sm font-bold text-white"
+          >
+            <svg id="analyse-spinner" class="hidden h-4 w-4 animate-spin" viewBox="0 0 24 24" fill="none">
+              <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+              <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"></path>
+            </svg>
+            <span id="analyse-label">Analyse &amp; Save &rarr;</span>
+            <span id="analyse-timer" class="hidden text-xs font-semibold text-sky-100">0.0s</span>
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3. CLARITY SCORE & PREVIOUS PROJECTS -->
+    <section aria-label="Score and History" class="grid grid-cols-1 gap-5 lg:grid-cols-12">
+      <!-- Left: Explainable Clarity Score -->
+      <div class="workspace-card rounded-2xl p-4 sm:p-5 lg:col-span-5 flex flex-col justify-between gap-3">
+        <div>
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="flex items-center gap-2">
+              <h3 class="text-sm font-bold text-[#0F1B2D]">Clarity Score</h3>
+              <span id="clarity-score-label" class="rounded-full border border-teal-200 bg-teal-50 px-2.5 py-0.5 text-xs font-bold text-teal-800">
+                0% (Low Clarity)
+              </span>
+            </div>
+            <button id="reset-clarity-btn" type="button" class="hidden text-[11px] font-semibold text-indigo-600 hover:text-indigo-800">
+              Reset to AI Score
+            </button>
+          </div>
+
+          <p id="clarity-band-desc" class="mt-1 text-xs text-slate-500">
+            Enter a request or choose a scenario to evaluate scope clarity.
+          </p>
+
+          <div class="relative mt-3 h-2.5 w-full overflow-visible rounded-full bg-slate-200/80">
+            <div id="clarity-bar" class="clarity-fill relative h-full rounded-full transition-all duration-500" style="width: 0%;">
+              <span class="absolute -right-1.5 -top-1 h-4 w-4 rounded-full border-2 border-white bg-amber-400 shadow"></span>
+            </div>
+          </div>
+        </div>
+
+        <div id="clarity-breakdown" class="flex flex-wrap gap-1.5 pt-1 text-[11px]"></div>
+      </div>
+
+      <!-- Right: Previous Projects Workspace History -->
+      <div id="history-panel" class="workspace-card rounded-2xl p-4 sm:p-5 lg:col-span-7">
+        <div class="mb-3 flex flex-wrap items-center justify-between gap-2">
+          <div class="flex items-center gap-2">
+            <h3 class="text-xs font-extrabold uppercase tracking-wider text-[#0F1B2D]">PREVIOUS PROJECTS</h3>
+            <span class="text-slate-400">&bull;</span>
+            <span id="history-count" class="text-xs font-bold text-slate-600">0</span>
+          </div>
+          <button type="button" id="clear-history-btn" class="rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-xs font-semibold text-slate-600 transition hover:border-rose-200 hover:text-[#F43F5E]">
+            Clear History
+          </button>
+        </div>
+
+        <div class="mb-2.5 grid grid-cols-1 gap-2 sm:grid-cols-12">
+          <input id="history-search" type="search" placeholder="Search saved projects..." class="rounded-lg border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs text-slate-800 focus:border-blue-500 focus:bg-white focus:outline-none sm:col-span-8" />
+          <select id="history-status-filter" aria-label="Filter projects by status" class="rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-xs font-medium text-slate-700 focus:border-blue-500 focus:bg-white focus:outline-none sm:col-span-4">
+            <option value="all">All Statuses</option>
+            <option value="Draft">Draft</option>
+            <option value="Questions Sent">Questions Sent</option>
+            <option value="Client Approved">Client Approved</option>
+            <option value="Revised">Revised</option>
+          </select>
+        </div>
+
+        <div id="history-list" class="flex max-h-44 flex-col gap-2 overflow-y-auto pr-1"></div>
+      </div>
+    </section>
+
+    <!-- 4. ACTIVE BRIEF CONTROLS, REVISION SUMMARY & 6-PART GRID -->
+    <section aria-label="Generated Brief Results" class="space-y-4">
+      <div id="empty-state" class="rounded-2xl border border-dashed border-slate-300 bg-white/75 p-7 text-center">
+        <p class="text-sm font-semibold text-slate-600">No active brief — enter a request or click a <strong>Demo Client Scenario</strong> / <strong>Sample Idea</strong>.</p>
+      </div>
+
+      <!-- Active Brief Toolbar (Title, Status, Revisions, Undo/Redo, Quick Jump) -->
+      <div id="active-toolbar" class="workspace-card hidden rounded-2xl p-4 space-y-3">
+        <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <div class="flex flex-wrap items-center gap-2 min-w-0">
+            <input
+              id="active-project-title"
+              type="text"
+              aria-label="Project title"
+              class="min-w-[180px] max-w-full rounded-lg border border-transparent bg-slate-100/80 px-2.5 py-1 text-sm font-bold text-[#0F1B2D] focus:border-blue-400 focus:bg-white focus:outline-none"
+            />
+            <select id="active-project-status" aria-label="Project workflow status" class="rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-xs font-semibold text-slate-700 focus:border-blue-500 focus:outline-none">
+              <option value="Draft">Draft</option>
+              <option value="Questions Sent">Questions Sent</option>
+              <option value="Client Approved">Client Approved</option>
+              <option value="Revised">Revised</option>
+            </select>
+            <span id="provider-trace-badge" class="hidden rounded-full bg-indigo-50 px-2.5 py-0.5 text-[11px] font-semibold text-indigo-700"></span>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2">
+            <button id="undo-btn" type="button" disabled class="rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-xs font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-40">
+              &#8630; Undo
+            </button>
+            <button id="redo-btn" type="button" disabled class="rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-xs font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-40">
+              Redo &#8631;
+            </button>
+            <button id="duplicate-rev-btn" type="button" class="rounded-lg border border-violet-200 bg-violet-50 px-2.5 py-1 text-xs font-semibold text-violet-700 hover:bg-violet-100">
+              Duplicate as Revision
+            </button>
+          </div>
+        </div>
+
+        <!-- Revision Versions + Quick-Jump Pills -->
+        <div class="flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-2.5">
+          <div id="revision-pills" class="flex flex-wrap items-center gap-1.5"></div>
+          <nav aria-label="Brief section quick jump" class="flex flex-wrap items-center gap-1.5 text-[11px] font-semibold">
+            <a href="#card-confirmed" class="rounded-md bg-blue-50 px-2 py-1 text-blue-700 hover:bg-blue-100">Confirmed</a>
+            <a href="#card-unclear" class="rounded-md bg-amber-50 px-2 py-1 text-amber-800 hover:bg-amber-100">Unclear</a>
+            <a href="#card-missing" class="rounded-md bg-violet-50 px-2 py-1 text-violet-700 hover:bg-violet-100">Missing</a>
+            <a href="#card-quotes" class="rounded-md bg-teal-50 px-2 py-1 text-teal-700 hover:bg-teal-100">Quotes</a>
+            <a href="#card-checklist" class="rounded-md bg-slate-100 px-2 py-1 text-slate-700 hover:bg-slate-200">Checklist</a>
+            <a href="#card-questions" class="rounded-md bg-rose-50 px-2 py-1 text-rose-700 hover:bg-rose-100">Questions</a>
+          </nav>
+        </div>
+      </div>
+
+      <!-- Revision Delta Summary Panel -->
+      <div id="revision-summary-panel" class="workspace-card hidden rounded-2xl border-l-4 border-l-violet-500 p-4 sm:p-5 space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <h3 class="text-sm font-bold text-[#0F1B2D]">Scope Revision Impact Summary</h3>
+          <span id="revision-clarity-badge" class="rounded-full bg-violet-100 px-2.5 py-0.5 text-xs font-bold text-violet-800"></span>
+        </div>
+        <div class="grid grid-cols-1 gap-3 md:grid-cols-3 text-xs">
+          <div class="rounded-xl bg-amber-50/70 p-3 border border-amber-200/70">
+            <div class="font-bold text-amber-900 mb-1">Scope Changes / Creep Flags</div>
+            <ul id="rev-creep-list" class="space-y-1 text-amber-900/90 list-disc pl-4"></ul>
+          </div>
+          <div class="rounded-xl bg-emerald-50/70 p-3 border border-emerald-200/70">
+            <div class="font-bold text-emerald-900 mb-1">Preserved Scope</div>
+            <ul id="rev-unchanged-list" class="space-y-1 text-emerald-900/90 list-disc pl-4"></ul>
+          </div>
+          <div class="rounded-xl bg-indigo-50/70 p-3 border border-indigo-200/70">
+            <div class="font-bold text-indigo-900 mb-1">Impact Notes</div>
+            <ul id="rev-impact-list" class="space-y-1 text-indigo-900/90 list-disc pl-4"></ul>
+          </div>
+        </div>
+      </div>
+
+      <!-- 6-Card Editable Brief Grid -->
+      <div id="output-grid" class="hidden grid grid-cols-1 items-stretch gap-5 md:grid-cols-2">
+        <!-- 1. Confirmed Requirements -->
+        <div id="card-confirmed" class="workspace-card flex h-full flex-col rounded-2xl p-5 sm:p-6" style="border-top: 4px solid #2563EB;">
+          <div class="mb-3 flex items-center justify-between">
+            <h3 class="text-base font-bold text-[#0F1B2D]">Confirmed Requirements</h3>
+            <button type="button" data-add="confirmed" class="add-item-btn rounded-lg bg-blue-50 px-2.5 py-1 text-xs font-semibold text-[#2563EB] hover:bg-blue-100">+ Add</button>
+          </div>
+          <ul id="list-confirmed" class="flex-1 space-y-2 text-sm leading-relaxed text-slate-700"></ul>
+        </div>
+
+        <!-- 2. Unclear Wording -->
+        <div id="card-unclear" class="workspace-card flex h-full flex-col rounded-2xl p-5 sm:p-6" style="border-top: 4px solid #F59E0B;">
+          <div class="mb-3 flex items-center justify-between">
+            <h3 class="text-base font-bold text-[#0F1B2D]">Unclear Wording</h3>
+            <button type="button" data-add="unclear" class="add-item-btn rounded-lg bg-amber-50 px-2.5 py-1 text-xs font-semibold text-amber-800 hover:bg-amber-100">+ Add</button>
+          </div>
+          <ul id="list-unclear" class="flex-1 space-y-2.5 text-sm leading-relaxed text-slate-700"></ul>
+        </div>
+
+        <!-- 3. Missing Decisions -->
+        <div id="card-missing" class="workspace-card flex h-full flex-col rounded-2xl p-5 sm:p-6" style="border-top: 4px solid #7C3AED;">
+          <div class="mb-3 flex items-center justify-between">
+            <h3 class="text-base font-bold text-[#0F1B2D]">Missing Decisions</h3>
+            <button type="button" data-add="missing" class="add-item-btn rounded-lg bg-violet-50 px-2.5 py-1 text-xs font-semibold text-[#7C3AED] hover:bg-violet-100">+ Add</button>
+          </div>
+          <ul id="list-missing" class="flex-1 space-y-2.5 text-sm leading-relaxed text-slate-700"></ul>
+        </div>
+
+        <!-- 4. Relevant Quotations -->
+        <div id="card-quotes" class="workspace-card flex h-full flex-col rounded-2xl p-5 sm:p-6" style="border-top: 4px solid #0D9488;">
+          <div class="mb-3 flex items-center justify-between">
+            <h3 class="text-base font-bold text-[#0F1B2D]">Relevant Quotations</h3>
+            <span class="text-xs font-semibold text-[#0D9488]">Verbatim</span>
+          </div>
+          <ul id="list-quotes" class="flex-1 space-y-2 text-sm leading-relaxed text-slate-700"></ul>
+        </div>
+
+        <!-- 5. Deliverables Checklist -->
+        <div id="card-checklist" class="workspace-card flex h-full flex-col rounded-2xl p-5 sm:p-6" style="border-top: 4px solid #0F1B2D;">
+          <div class="mb-3 flex items-center justify-between">
+            <h3 class="text-base font-bold text-[#0F1B2D]">Deliverables Checklist</h3>
+            <button type="button" data-add="checklist" class="add-item-btn rounded-lg bg-slate-100 px-2.5 py-1 text-xs font-semibold text-slate-700 hover:bg-slate-200">+ Add Deliverable</button>
+          </div>
+          <ul id="list-checklist" class="flex-1 space-y-2 text-sm leading-relaxed text-slate-700"></ul>
+        </div>
+
+        <!-- 6. Client Clarification Questions -->
+        <div id="card-questions" class="workspace-card flex h-full flex-col rounded-2xl p-5 sm:p-6" style="border-top: 4px solid #F43F5E;">
+          <div class="mb-3 flex items-center justify-between gap-2">
+            <h3 class="text-base font-bold text-[#0F1B2D]">Client Clarification Questions</h3>
+            <div class="flex items-center gap-2">
+              <button type="button" id="copy-questions-btn" class="rounded-lg bg-rose-50 px-2.5 py-1 text-xs font-semibold text-[#F43F5E] hover:bg-rose-100">Copy Questions</button>
+              <button type="button" data-add="questions" class="add-item-btn rounded-lg bg-rose-50 px-2.5 py-1 text-xs font-semibold text-[#F43F5E] hover:bg-rose-100">+ Add</button>
+            </div>
+          </div>
+          <ol id="list-questions" class="flex-1 list-decimal space-y-2 pl-5 text-sm leading-relaxed text-slate-700"></ol>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- 5. ACTIONABLE HANDOFF FOOTER BAR -->
+  <footer class="app-layer mt-auto w-full bg-[#0F1B2D] text-white border-t border-white/10">
+    <div class="mx-auto flex max-w-6xl flex-col gap-3.5 px-4 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-6 lg:px-8">
+      <div class="flex flex-col gap-1.5 sm:flex-row sm:flex-wrap sm:items-center sm:gap-3">
+        <div class="flex flex-wrap items-center gap-2">
+          <span class="inline-flex items-center gap-1.5 rounded-lg bg-amber-300/95 px-2.5 py-1 text-xs font-bold text-[#0F1B2D] shadow-sm">
+            <svg class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+            </svg>
+            <span id="footer-status-badge">Draft Brief</span>
+          </span>
+          <span id="detected-type-badge" class="inline-flex items-center rounded-lg border border-white/15 bg-white/10 px-2.5 py-1 text-xs font-semibold text-slate-100">
+            Type: General Website
+          </span>
+        </div>
+        <span id="summary-stats" class="text-xs font-medium text-slate-300">0 confirmed &bull; 0 missing &bull; 0 questions</span>
+      </div>
+
+      <div class="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:items-center">
+        <button
+          id="copy-client-msg-btn"
+          type="button"
+          class="inline-flex min-h-[38px] items-center justify-center gap-1.5 rounded-xl border border-white/25 bg-white/5 px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-white/10"
+        >
+          <span>Client Message</span>
+        </button>
+        <button
+          id="copy-handoff-btn"
+          type="button"
+          class="inline-flex min-h-[38px] items-center justify-center gap-1.5 rounded-xl border border-white/25 bg-white/5 px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-white/10"
+        >
+          <span>Kickoff Handoff</span>
+        </button>
+        <button
+          id="download-md-btn"
+          type="button"
+          class="inline-flex min-h-[38px] items-center justify-center gap-1.5 rounded-xl border border-white/25 bg-white/5 px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-white/10"
+        >
+          <svg class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+          </svg>
+          <span>Export .md</span>
+        </button>
+        <button
+          id="copy-full-btn"
+          type="button"
+          class="btn-primary-grad inline-flex min-h-[38px] items-center justify-center gap-1.5 rounded-xl px-3.5 py-1.5 text-xs font-bold text-white"
+        >
+          <svg class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M8 5H6a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2v-1M8 5a2 2 0 002 2h2a2 2 0 002-2M8 5a2 2 0 012-2h2a2 2 0 012 2m0 0h2a2 2 0 012 2v3m2 4H10m0 0l3-3m-3 3l3 3" />
+          </svg>
+          <span>Copy Full Brief</span>
+        </button>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    (function () {
+      const STORAGE_KEY = 'briefready_saved_projects_v1';
+      const MAX_SAVED_PROJECTS = 12;
+      let memoryHistory = [];
+      let sampleCycleIdx = 0;
+
+      const DEMO_SCENARIOS = {
+        whatsapp:
+          "Hey bro! Need an app/website for my gym business asap. Should look super modern and clean like Nike, maybe users can book classes and pay online? Let's launch next month if possible, keep it budget-friendly. Tell me what you need!",
+        scopeCreep:
+          "Update from client: Thanks for the v1 brief! In addition to the core booking flow, we also need multi-branch admin roles, automated WhatsApp reminders, a loyalty points wallet, and Zapier webhooks before launch—still aiming for the same 6-week deadline and budget.",
+        detailedSpec:
+          "We are building a B2B SaaS analytics portal using Next.js, PostgreSQL, and Stripe Billing. Target audience: operations managers at 20–200 person logistics firms. Required MVP deliverables: SSO (Google/Microsoft), CSV/XLSX shipment import with row-level validation errors, role-based permissions (Admin, Analyst, Viewer), audit logs retained for 90 days, and automated weekly PDF digest emails. Target beta launch: 8 weeks from kickoff; budget cap: $18,000; acceptance requires staging UAT sign-off and 99.5% API uptime monitoring."
+      };
+
+      const state = {
+        activeId: null,
+        title: '',
+        status: 'Draft',
+        mode: 'standard',
+        rawText: '',
+        domain: 'General Website',
+        aiClarityPct: 0,
+        clarityPct: 0,
+        resolvedCount: 0,
+        confirmed: [],
+        unclear: [],
+        missing: [],
+        quotes: [],
+        checklist: [],
+        questions: [],
+        revisions: [],
+        activeRevIdx: -1,
+        revisionSummary: null,
+        undoStack: [],
+        redoStack: [],
+        isAnalysing: false,
+        timerHandle: null
+      };
+
+      const els = {
+        requestInput: document.getElementById('request-input'),
+        charCount: document.getElementById('char-count'),
+        inputError: document.getElementById('input-error'),
+        inputHeading: document.getElementById('input-heading'),
+        modeStandardBtn: document.getElementById('mode-standard-btn'),
+        modeRevisionBtn: document.getElementById('mode-revision-btn'),
+        toggleContextBtn: document.getElementById('toggle-context-btn'),
+        contextChevron: document.getElementById('context-chevron'),
+        contextFields: document.getElementById('context-fields'),
+        metaTitle: document.getElementById('meta-title'),
+        metaDomain: document.getElementById('meta-domain'),
+        metaTimeline: document.getElementById('meta-timeline'),
+        metaBudget: document.getElementById('meta-budget'),
+        metaAudience: document.getElementById('meta-audience'),
+        analyseBtn: document.getElementById('analyse-btn'),
+        analyseSpinner: document.getElementById('analyse-spinner'),
+        analyseLabel: document.getElementById('analyse-label'),
+        analyseTimer: document.getElementById('analyse-timer'),
+        pasteBtn: document.getElementById('paste-btn'),
+        clearBtn: document.getElementById('clear-btn'),
+        cycleSamplesBtn: document.getElementById('cycle-samples-btn'),
+        mobileMenuBtn: document.getElementById('mobile-menu-btn'),
+        jumpHistoryBtn: document.getElementById('jump-history-btn'),
+        samplesPanel: document.getElementById('samples-panel'),
+        historyPanel: document.getElementById('history-panel'),
+        heroTryBtn: document.getElementById('hero-try-btn'),
+        heroExampleBtn: document.getElementById('hero-example-btn'),
+        serverStatusDot: document.getElementById('server-status-dot'),
+        serverStatusText: document.getElementById('server-status-text'),
+        historySearch: document.getElementById('history-search'),
+        historyStatusFilter: document.getElementById('history-status-filter'),
+        historyList: document.getElementById('history-list'),
+        historyCount: document.getElementById('history-count'),
+        clearHistoryBtn: document.getElementById('clear-history-btn'),
+        clarityScoreLabel: document.getElementById('clarity-score-label'),
+        clarityBandDesc: document.getElementById('clarity-band-desc'),
+        clarityBar: document.getElementById('clarity-bar'),
+        clarityBreakdown: document.getElementById('clarity-breakdown'),
+        resetClarityBtn: document.getElementById('reset-clarity-btn'),
+        emptyState: document.getElementById('empty-state'),
+        activeToolbar: document.getElementById('active-toolbar'),
+        activeProjectTitle: document.getElementById('active-project-title'),
+        activeProjectStatus: document.getElementById('active-project-status'),
+        providerTraceBadge: document.getElementById('provider-trace-badge'),
+        undoBtn: document.getElementById('undo-btn'),
+        redoBtn: document.getElementById('redo-btn'),
+        duplicateRevBtn: document.getElementById('duplicate-rev-btn'),
+        revisionPills: document.getElementById('revision-pills'),
+        revisionSummaryPanel: document.getElementById('revision-summary-panel'),
+        revisionClarityBadge: document.getElementById('revision-clarity-badge'),
+        revCreepList: document.getElementById('rev-creep-list'),
+        revUnchangedList: document.getElementById('rev-unchanged-list'),
+        revImpactList: document.getElementById('rev-impact-list'),
+        outputGrid: document.getElementById('output-grid'),
+        footerStatusBadge: document.getElementById('footer-status-badge'),
+        detectedTypeBadge: document.getElementById('detected-type-badge'),
+        heroDomainBadge: document.getElementById('hero-domain-badge'),
+        summaryStats: document.getElementById('summary-stats'),
+        copyClientMsgBtn: document.getElementById('copy-client-msg-btn'),
+        copyHandoffBtn: document.getElementById('copy-handoff-btn'),
+        downloadMdBtn: document.getElementById('download-md-btn'),
+        copyFullBtn: document.getElementById('copy-full-btn'),
+        copyQuestionsBtn: document.getElementById('copy-questions-btn'),
+        scanContainer: document.getElementById('scan-container'),
+        toast: document.getElementById('toast'),
+        toastMsg: document.getElementById('toast-msg')
+      };
+
+      const sampleButtons = Array.from(document.querySelectorAll('.sample-btn'));
+      const scenarioButtons = Array.from(document.querySelectorAll('.scenario-btn'));
+
+      function snapshotEditable() {
+        return JSON.stringify({
+          confirmed: state.confirmed,
+          unclear: state.unclear,
+          missing: state.missing,
+          checklist: state.checklist,
+          questions: state.questions,
+          resolvedCount: state.resolvedCount
+        });
+      }
+
+      function pushUndo() {
+        state.undoStack.push(snapshotEditable());
+        if (state.undoStack.length > 30) state.undoStack.shift();
+        state.redoStack = [];
+        updateUndoRedoButtons();
+      }
+
+      function applySnapshot(jsonStr) {
+        const snap = JSON.parse(jsonStr);
+        state.confirmed = snap.confirmed;
+        state.unclear = snap.unclear;
+        state.missing = snap.missing;
+        state.checklist = snap.checklist;
+        state.questions = snap.questions;
+        state.resolvedCount = snap.resolvedCount || 0;
+        recalculateClarity();
+        renderAll();
+        saveCurrentProject();
+      }
+
+      function updateUndoRedoButtons() {
+        els.undoBtn.disabled = state.undoStack.length === 0;
+        els.redoBtn.disabled = state.redoStack.length === 0;
+      }
+
+      function updateCharCount() {
+        els.charCount.textContent = els.requestInput.value.length + ' / 20,000';
+      }
+
+      function setError(message) {
+        if (!message) {
+          els.inputError.textContent = '';
+          els.inputError.classList.add('hidden');
+          return;
+        }
+        els.inputError.textContent = message;
+        els.inputError.classList.remove('hidden');
+      }
+
+      function showToast(message) {
+        els.toastMsg.textContent = message;
+        els.toast.classList.remove('hidden');
+        els.toast.classList.add('flex');
+        clearTimeout(showToast._timer);
+        showToast._timer = setTimeout(() => {
+          els.toast.classList.add('hidden');
+          els.toast.classList.remove('flex');
+        }, 2400);
+      }
+
+      function copyText(text, successMsg) {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(text).then(() => showToast(successMsg)).catch(() => fallbackCopy(text, successMsg));
+        } else {
+          fallbackCopy(text, successMsg);
+        }
+      }
+
+      function fallbackCopy(text, successMsg) {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        try {
+          document.execCommand('copy');
+          showToast(successMsg);
+        } catch {
+          showToast('Copy unavailable.');
+        }
+        document.body.removeChild(ta);
+      }
+
+      function normStringArray(value) {
+        return Array.isArray(value) ? value.filter((item) => typeof item === 'string') : [];
+      }
+
+      function normChecklist(value) {
+        if (!Array.isArray(value)) return [];
+        return value
+          .map((item) => {
+            if (typeof item === 'string') return { text: item.trim(), done: false };
+            return {
+              text: item && typeof item.text === 'string' ? item.text.trim() : '',
+              done: Boolean(item?.done)
+            };
+          })
+          .filter((item) => item.text.length > 0);
+      }
+
+      function normBrief(rawBrief) {
+        const src = rawBrief && typeof rawBrief === 'object' ? rawBrief : {};
+        const pct = Math.round(Number(src.clarityPct));
+        return {
+          domain: typeof src.domain === 'string' && src.domain.trim() ? src.domain.trim() : 'General Website',
+          clarityPct: Number.isFinite(pct) ? Math.max(0, Math.min(100, pct)) : 0,
+          confirmed: normStringArray(src.confirmed),
+          unclear: normStringArray(src.unclear),
+          missing: normStringArray(src.missing),
+          quotes: normStringArray(src.quotes),
+          checklist: normChecklist(src.checklist),
+          questions: normStringArray(src.questions)
+        };
+      }
+
+      function migrateProject(raw) {
+        const brief = normBrief(raw?.brief || raw);
+        const rawText = typeof raw?.rawText === 'string' ? raw.rawText : '';
+        const firstLine = rawText.trim().split('\n')[0] || '';
+        const derivedTitle = (raw?.title && String(raw.title).trim()) ||
+          (firstLine ? firstLine.slice(0, 44) + (firstLine.length > 44 ? '...' : '') : brief.domain);
+
+        return {
+          id: raw?.id || ('proj_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6)),
+          title: derivedTitle,
+          status: ['Draft', 'Questions Sent', 'Client Approved', 'Revised'].includes(raw?.status) ? raw.status : 'Draft',
+          savedAt: raw?.savedAt || new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+          rawText,
+          domain: brief.domain,
+          aiClarityPct: Number.isFinite(Number(raw?.aiClarityPct)) ? Number(raw.aiClarityPct) : (Number(brief.clarityPct) || 0),
+          clarityPct: Number(brief.clarityPct) || 0,
+          resolvedCount: Number(raw?.resolvedCount) || 0,
+          brief,
+          revisions: Array.isArray(raw?.revisions)
+            ? raw.revisions.map((rev) => (
+                rev && typeof rev === 'object'
+                  ? { ...rev, brief: rev.brief ? normBrief(rev.brief) : rev.brief }
+                  : rev
+              ))
+            : [],
+          revisionSummary: raw?.revisionSummary || null
+        };
+      }
+
+      function readHistory() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (raw) {
+            const parsed = JSON.parse(raw);
+            if (Array.isArray(parsed)) {
+              memoryHistory = parsed.map(migrateProject);
+              return memoryHistory;
+            }
+          }
+        } catch {
+          // Fallback to in-memory
+        }
+        return memoryHistory;
+      }
+
+      function writeHistory(items) {
+        memoryHistory = items.slice(0, MAX_SAVED_PROJECTS);
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(memoryHistory));
+        } catch {
+          showToast('Local storage full; kept latest in memory.');
+        }
+      }
+
+      function currentBriefObject() {
+        return {
+          domain: state.domain,
+          clarityPct: state.clarityPct,
+          confirmed: state.confirmed.slice(),
+          unclear: state.unclear.slice(),
+          missing: state.missing.slice(),
+          quotes: state.quotes.slice(),
+          checklist: state.checklist.map((c) => ({ text: c.text, done: Boolean(c.done) })),
+          questions: state.questions.slice()
+        };
+      }
+
+      function saveCurrentProject() {
+        if (!state.rawText.trim() && !state.activeId) return;
+        const list = readHistory().slice();
+        const brief = currentBriefObject();
+        const title = state.title.trim() || state.rawText.trim().slice(0, 44) || state.domain;
+
+        const entry = {
+          id: state.activeId || ('proj_' + Date.now()),
+          title,
+          status: state.status,
+          savedAt: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+          rawText: state.rawText,
+          domain: state.domain,
+          aiClarityPct: state.aiClarityPct,
+          clarityPct: state.clarityPct,
+          resolvedCount: state.resolvedCount,
+          brief,
+          revisions: state.revisions.slice(),
+          revisionSummary: state.revisionSummary
+        };
+
+        state.activeId = entry.id;
+        const idx = list.findIndex((p) => p.id === entry.id);
+        if (idx >= 0) {
+          list.splice(idx, 1);
+        }
+        list.unshift(entry);
+        writeHistory(list);
+        renderHistory();
+      }
+
+      function computeExplainableClarity() {
+        const hasActive = Boolean(state.activeId || state.confirmed.length || state.unclear.length || state.missing.length);
+        if (!hasActive) {
+          return {
+            pct: 0,
+            band: 'Low Clarity',
+            desc: 'Enter a request or choose a scenario to evaluate scope clarity.',
+            chips: []
+          };
+        }
+
+        const confirmedPts = Math.min(36, state.confirmed.length * 6);
+        const deliverablePts = Math.min(24, state.checklist.length * 3);
+        const doneCount = state.checklist.filter((c) => c.done).length;
+        const donePts = Math.min(10, doneCount * 2);
+        const resolvedPts = Math.min(16, state.resolvedCount * 4);
+
+        const unclearPenalty = Math.min(20, state.unclear.length * 4);
+        const missingPenalty = Math.min(24, state.missing.length * 3);
+        const questionPenalty = Math.min(10, Math.max(0, state.questions.length - 2) * 2);
+
+        const rawCalc = 26 + confirmedPts + deliverablePts + donePts + resolvedPts - unclearPenalty - missingPenalty - questionPenalty;
+        const pct = Math.max(5, Math.min(100, Math.round(rawCalc)));
+
+        let band = 'Low Clarity — High Ambiguity';
+        let badgeShort = 'Low Clarity';
+        if (pct >= 70) {
+          band = 'High Clarity — Ready for Scope Lock';
+          badgeShort = 'Clear Scope';
+        } else if (pct >= 40) {
+          band = 'Moderate Clarity — Key Gaps Remaining';
+          badgeShort = 'Partial Scope';
+        }
+
+        const chips = [
+          { label: `+${confirmedPts} confirmed`, cls: 'bg-emerald-50 text-emerald-700 border-emerald-200' },
+          { label: `+${deliverablePts + donePts} deliverables`, cls: 'bg-blue-50 text-blue-700 border-blue-200' }
+        ];
+        if (resolvedPts > 0) {
+          chips.push({ label: `+${resolvedPts} resolved`, cls: 'bg-teal-50 text-teal-700 border-teal-200' });
+        }
+        if (unclearPenalty > 0) {
+          chips.push({ label: `-${unclearPenalty} unclear`, cls: 'bg-amber-50 text-amber-800 border-amber-200' });
+        }
+        if (missingPenalty > 0) {
+          chips.push({ label: `-${missingPenalty} missing`, cls: 'bg-rose-50 text-rose-700 border-rose-200' });
+        }
+
+        return { pct, band, badgeShort, chips };
+      }
+
+      function recalculateClarity() {
+        const info = computeExplainableClarity();
+        state.clarityPct = info.pct;
+        updateClarityUI(info);
+      }
+
+      function updateClarityUI(infoArg) {
+        const info = infoArg || computeExplainableClarity();
+        const pct = Math.max(0, Math.min(100, Number(state.clarityPct) || 0));
+        els.clarityBar.style.width = pct + '%';
+
+        if (!state.activeId && state.confirmed.length === 0 && state.missing.length === 0) {
+          els.clarityScoreLabel.textContent = '0% (Low Clarity)';
+          els.clarityBandDesc.textContent = 'Enter a request or choose a scenario to evaluate scope clarity.';
+          els.clarityBreakdown.innerHTML = '';
+          els.resetClarityBtn.classList.add('hidden');
+          return;
+        }
+
+        const badgeShort = pct >= 70 ? 'Clear Scope' : (pct >= 40 ? 'Partial Scope' : 'Low Clarity');
+        const bandText = pct >= 70
+          ? 'High Clarity — Ready for Scope Lock'
+          : (pct >= 40 ? 'Moderate Clarity — Key Gaps Remaining' : 'Low Clarity — High Ambiguity');
+
+        els.clarityScoreLabel.textContent = `${pct}% (${badgeShort})`;
+        els.clarityBandDesc.textContent = bandText;
+        els.resetClarityBtn.classList.toggle('hidden', pct === state.aiClarityPct);
+
+        els.clarityBreakdown.innerHTML = '';
+        info.chips.forEach((c) => {
+          const span = document.createElement('span');
+          span.className = 'rounded-md border px-2 py-0.5 font-semibold ' + c.cls;
+          span.textContent = c.label;
+          els.clarityBreakdown.appendChild(span);
+        });
+      }
+
+      function setMode(nextMode) {
+        if (nextMode === 'revision' && !state.activeId) return;
+        state.mode = nextMode;
+        const isRev = nextMode === 'revision';
+        els.modeStandardBtn.className = isRev
+          ? 'rounded-md px-2.5 py-1 text-slate-600 transition hover:text-[#0F1B2D]'
+          : 'rounded-md bg-white px-2.5 py-1 text-[#0F1B2D] shadow-sm transition';
+        els.modeRevisionBtn.className = isRev
+          ? 'rounded-md bg-white px-2.5 py-1 text-[#7C3AED] shadow-sm transition'
+          : 'rounded-md px-2.5 py-1 text-slate-600 transition hover:text-[#0F1B2D] disabled:opacity-45 disabled:cursor-not-allowed';
+
+        els.inputHeading.textContent = isRev ? 'Follow-Up / Scope Revision' : 'Paste Your Request';
+        els.requestInput.placeholder = isRev
+          ? 'Paste new client update or scope change request...'
+          : 'Project idea or request...';
+        els.analyseLabel.textContent = isRev ? 'Analyse Revision \u2192' : 'Analyse & Save \u2192';
+      }
+
+      function applyBriefToState(rawText, rawBrief, opts = {}) {
+        const brief = normBrief(rawBrief);
+        state.activeId = opts.id || state.activeId || ('proj_' + Date.now());
+        state.rawText = rawText;
+        state.title = opts.title || els.metaTitle.value.trim() || rawText.trim().split('\n')[0].slice(0, 44) || brief.domain;
+        state.status = opts.status || 'Draft';
+        state.domain = brief.domain || 'General Website';
+        state.aiClarityPct = Number.isFinite(Number(opts.aiClarityPct)) ? Number(opts.aiClarityPct) : (Number(brief.clarityPct) || 0);
+        state.clarityPct = Number(brief.clarityPct) || 0;
+        state.resolvedCount = Number(opts.resolvedCount) || 0;
+        state.confirmed = Array.isArray(brief.confirmed) ? brief.confirmed.slice() : [];
+        state.unclear = Array.isArray(brief.unclear) ? brief.unclear.slice() : [];
+        state.missing = Array.isArray(brief.missing) ? brief.missing.slice() : [];
+        state.quotes = Array.isArray(brief.quotes) ? brief.quotes.slice() : [];
+        state.checklist = Array.isArray(brief.checklist)
+          ? brief.checklist.map((c) => ({ text: c.text, done: Boolean(c.done) }))
+          : [];
+        state.questions = Array.isArray(brief.questions) ? brief.questions.slice() : [];
+        state.revisionSummary = opts.revisionSummary || null;
+        if (Array.isArray(opts.revisions)) {
+          state.revisions = opts.revisions;
+        } else if (state.revisions.length === 0) {
+          state.revisions = [{
+            version: 'v1',
+            savedAt: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+            brief: currentBriefObject(),
+            revisionSummary: null
+          }];
+        }
+        state.activeRevIdx = state.revisions.length - 1;
+        state.undoStack = [];
+        state.redoStack = [];
+        updateUndoRedoButtons();
+
+        els.modeRevisionBtn.disabled = false;
+        els.activeToolbar.classList.remove('hidden');
+        els.outputGrid.classList.remove('hidden');
+        els.emptyState.classList.add('hidden');
+
+        els.activeProjectTitle.value = state.title;
+        els.activeProjectStatus.value = state.status;
+        els.footerStatusBadge.textContent = state.status + ' Brief';
+        els.detectedTypeBadge.textContent = 'Type: ' + state.domain;
+        els.heroDomainBadge.textContent = state.domain;
+
+        if (opts.provider && opts.modelUsed) {
+          els.providerTraceBadge.textContent = `${opts.provider}: ${opts.modelUsed}${opts.fallbackUsed ? ' (fallback)' : ''}`;
+          els.providerTraceBadge.classList.remove('hidden');
+        }
+
+        updateClarityUI(computeExplainableClarity());
+        renderRevisionSummary();
+        renderRevisionPills();
+        renderAll();
+      }
+
+      function renderRevisionPills() {
+        els.revisionPills.innerHTML = '';
+        if (state.revisions.length === 0) return;
+
+        const label = document.createElement('span');
+        label.className = 'text-[11px] font-bold uppercase tracking-wider text-slate-400 mr-1';
+        label.textContent = 'Revisions:';
+        els.revisionPills.appendChild(label);
+
+        state.revisions.forEach((rev, idx) => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          const active = idx === state.activeRevIdx;
+          btn.className = 'rounded-md px-2 py-0.5 text-[11px] font-bold transition ' +
+            (active ? 'bg-violet-600 text-white shadow-sm' : 'bg-slate-100 text-slate-600 hover:bg-slate-200');
+          btn.textContent = `${rev.version} (${rev.savedAt})`;
+          btn.addEventListener('click', () => {
+            state.activeRevIdx = idx;
+            const target = state.revisions[idx];
+            if (target?.brief) {
+              const targetBrief = normBrief(target.brief);
+              state.confirmed = targetBrief.confirmed;
+              state.unclear = targetBrief.unclear;
+              state.missing = targetBrief.missing;
+              state.quotes = targetBrief.quotes;
+              state.checklist = targetBrief.checklist;
+              state.questions = targetBrief.questions;
+              state.clarityPct = targetBrief.clarityPct;
+              state.revisionSummary = target.revisionSummary || null;
+              updateClarityUI(computeExplainableClarity());
+              renderRevisionSummary();
+              renderRevisionPills();
+              renderAll();
+              showToast(`Viewing ${rev.version}`);
+            }
+          });
+          els.revisionPills.appendChild(btn);
+        });
+      }
+
+      function renderRevisionSummary() {
+        const s = state.revisionSummary;
+        if (!s) {
+          els.revisionSummaryPanel.classList.add('hidden');
+          return;
+        }
+        els.revisionSummaryPanel.classList.remove('hidden');
+        els.revisionClarityBadge.textContent = `Revised Clarity: ${s.revisedClarityPct}%`;
+
+        const fillList = (el, items, emptyText) => {
+          el.innerHTML = '';
+          const list = items && items.length ? items : [emptyText];
+          list.forEach((txt) => {
+            const li = document.createElement('li');
+            li.textContent = txt;
+            el.appendChild(li);
+          });
+        };
+
+        fillList(els.revCreepList, [...(s.scopeCreepFlags || []), ...(s.addedOrChanged || [])], 'No scope creep flags.');
+        fillList(els.revUnchangedList, s.unchanged, 'Core scope preserved.');
+        fillList(els.revImpactList, s.impactNotes, 'No major timeline impact noted.');
+      }
+
+      function loadSavedProject(proj) {
+        const migrated = migrateProject(proj);
+        els.requestInput.value = migrated.rawText;
+        updateCharCount();
+        setError('');
+        setMode('standard');
+        state.revisions = migrated.revisions;
+        applyBriefToState(migrated.rawText, migrated.brief, {
+          id: migrated.id,
+          title: migrated.title,
+          status: migrated.status,
+          aiClarityPct: migrated.aiClarityPct,
+          resolvedCount: migrated.resolvedCount,
+          revisions: migrated.revisions,
+          revisionSummary: migrated.revisionSummary
+        });
+        renderHistory();
+        showToast('Loaded: ' + migrated.title);
+      }
+
+      function renderHistory() {
+        const all = readHistory();
+        const query = els.historySearch.value.trim().toLowerCase();
+        const statusFilter = els.historyStatusFilter.value;
+
+        const filtered = all.filter((p) => {
+          if (statusFilter !== 'all' && p.status !== statusFilter) return false;
+          if (!query) return true;
+          return (
+            p.title.toLowerCase().includes(query) ||
+            p.domain.toLowerCase().includes(query) ||
+            p.rawText.toLowerCase().includes(query)
+          );
+        });
+
+        els.historyCount.textContent = String(all.length);
+        els.historyList.innerHTML = '';
+
+        if (filtered.length === 0) {
+          const empty = document.createElement('p');
+          empty.className = 'text-xs text-slate-500 py-1';
+          empty.textContent = all.length === 0 ? 'No saved projects yet.' : 'No matching projects.';
+          els.historyList.appendChild(empty);
+          return;
+        }
+
+        filtered.forEach((proj, idx) => {
+          const isActive = proj.id === state.activeId;
+          const row = document.createElement('div');
+          row.className = 'flex items-center justify-between gap-2 rounded-xl border px-3 py-2 text-xs transition ' +
+            (isActive ? 'border-blue-300 bg-blue-50/80 text-[#0F1B2D] shadow-sm' : 'border-slate-200 bg-slate-50/80 text-slate-700 hover:border-indigo-300 hover:bg-white');
+
+          const loadBtn = document.createElement('button');
+          loadBtn.type = 'button';
+          loadBtn.className = 'flex min-w-0 flex-1 items-center gap-2 text-left font-medium';
+
+          const badgeColor = idx % 2 === 0
+            ? 'bg-gradient-to-r from-[#2563EB] to-[#0D9488] text-white'
+            : 'bg-gradient-to-r from-[#7C3AED] to-[#2563EB] text-white';
+
+          const domainSpan = document.createElement('span');
+          domainSpan.className = 'shrink-0 rounded-md px-2 py-0.5 text-[10px] font-bold shadow-sm ' + badgeColor;
+          domainSpan.textContent = proj.domain;
+
+          const titleSpan = document.createElement('span');
+          titleSpan.className = 'truncate font-semibold';
+          titleSpan.textContent = proj.title;
+
+          loadBtn.appendChild(domainSpan);
+          loadBtn.appendChild(titleSpan);
+          loadBtn.addEventListener('click', () => loadSavedProject(proj));
+
+          const rightWrap = document.createElement('div');
+          rightWrap.className = 'flex shrink-0 items-center gap-1.5';
+
+          const statusTag = document.createElement('span');
+          statusTag.className = 'hidden sm:inline rounded bg-slate-200/70 px-1.5 py-0.5 text-[10px] font-semibold text-slate-700';
+          statusTag.textContent = proj.status;
+
+          const pctSpan = document.createElement('span');
+          pctSpan.className = 'rounded bg-white px-1.5 py-0.5 text-[10px] font-bold text-slate-600 border border-slate-200';
+          pctSpan.textContent = proj.clarityPct + '%';
+
+          const delBtn = document.createElement('button');
+          delBtn.type = 'button';
+          delBtn.className = 'rounded px-1 text-slate-400 hover:text-[#F43F5E]';
+          delBtn.title = 'Delete saved project';
+          delBtn.innerHTML = '&times;';
+          delBtn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            const updated = readHistory().filter((p) => p.id !== proj.id);
+            if (state.activeId === proj.id) state.activeId = null;
+            writeHistory(updated);
+            renderHistory();
+            showToast('Deleted project');
+          });
+
+          rightWrap.appendChild(statusTag);
+          rightWrap.appendChild(pctSpan);
+          rightWrap.appendChild(delBtn);
+
+          row.appendChild(loadBtn);
+          row.appendChild(rightWrap);
+          els.historyList.appendChild(row);
+        });
+      }
+
+      function addQuestionIfUnique(questionText) {
+        const normalized = questionText.trim().toLowerCase();
+        const exists = state.questions.some((q) => q.trim().toLowerCase() === normalized);
+        if (exists) {
+          showToast('Question already in Client Clarification Questions');
+          return false;
+        }
+        pushUndo();
+        state.questions.push(questionText.trim());
+        recalculateClarity();
+        renderAll();
+        saveCurrentProject();
+        showToast('Added question to Client Clarification Questions');
+        return true;
+      }
+
+      function buildClarificationQuestionFromUnclear(rawItem) {
+        const quoteMatch = rawItem.match(/^"([^"]+)"/);
+        const phrase = quoteMatch ? quoteMatch[1] : rawItem.split('—')[0].trim();
+        return `Could you clarify what you specifically mean by "${phrase}" (concrete examples, target criteria, or constraints)?`;
+      }
+
+      function buildQuestionFromMissing(rawItem) {
+        const cleaned = rawItem.replace(/\.$/, '').trim();
+        return `Regarding "${cleaned}", what decision or preference should we lock in before kickoff?`;
+      }
+
+      function createEditableRow(text, onUpdate, onDelete) {
+        const li = document.createElement('li');
+        li.className = 'group flex items-start justify-between gap-2 rounded-xl bg-slate-50/90 px-3 py-2 transition hover:bg-slate-100';
+        let currentText = text;
+
+        const span = document.createElement('span');
+        span.contentEditable = 'true';
+        span.setAttribute('role', 'textbox');
+        span.setAttribute('aria-label', 'Edit item');
+        span.className = 'flex-1 outline-none focus:rounded focus:bg-white focus:px-1 focus:ring-2 focus:ring-blue-300';
+        span.textContent = text;
+        span.addEventListener('blur', () => {
+          const val = span.textContent.trim();
+          if (val === currentText) return;
+          pushUndo();
+          currentText = val;
+          if (!val) {
+            onDelete();
+            recalculateClarity();
+            saveCurrentProject();
+            return;
+          }
+          onUpdate(val);
+          recalculateClarity();
+          saveCurrentProject();
+        });
+
+        const delBtn = document.createElement('button');
+        delBtn.type = 'button';
+        delBtn.className = 'shrink-0 text-slate-400 opacity-75 transition hover:text-[#F43F5E] hover:opacity-100';
+        delBtn.title = 'Remove item';
+        delBtn.setAttribute('aria-label', 'Remove item');
+        delBtn.innerHTML = '&times;';
+        delBtn.addEventListener('click', () => {
+          pushUndo();
+          onDelete();
+          recalculateClarity();
+          saveCurrentProject();
+        });
+
+        li.appendChild(span);
+        li.appendChild(delBtn);
+        return li;
+      }
+
+      function createActionableGapRow(text, idx, type) {
+        const li = document.createElement('li');
+        li.className = 'rounded-xl border border-slate-200/80 bg-slate-50/90 p-3 space-y-2 transition hover:bg-white';
+        let currentText = text;
+
+        const topRow = document.createElement('div');
+        topRow.className = 'flex items-start justify-between gap-2';
+
+        const span = document.createElement('span');
+        span.contentEditable = 'true';
+        span.setAttribute('role', 'textbox');
+        span.setAttribute('aria-label', 'Edit item');
+        span.className = 'flex-1 outline-none focus:rounded focus:bg-white focus:px-1 focus:ring-2 focus:ring-blue-300';
+        span.textContent = text;
+        span.addEventListener('blur', () => {
+          const val = span.textContent.trim();
+          if (val === currentText) return;
+          pushUndo();
+          currentText = val;
+          if (!val) {
+            state[type].splice(idx, 1);
+            recalculateClarity();
+            renderAll();
+            saveCurrentProject();
+            return;
+          }
+          state[type][idx] = val;
+          recalculateClarity();
+          saveCurrentProject();
+        });
+
+        const delBtn = document.createElement('button');
+        delBtn.type = 'button';
+        delBtn.className = 'shrink-0 text-slate-400 hover:text-[#F43F5E]';
+        delBtn.title = 'Remove item';
+        delBtn.setAttribute('aria-label', 'Remove item');
+        delBtn.innerHTML = '&times;';
+        delBtn.addEventListener('click', () => {
+          pushUndo();
+          state[type].splice(idx, 1);
+          recalculateClarity();
+          renderAll();
+          saveCurrentProject();
+        });
+
+        topRow.appendChild(span);
+        topRow.appendChild(delBtn);
+        li.appendChild(topRow);
+
+        const actions = document.createElement('div');
+        actions.className = 'flex flex-wrap items-center gap-1.5';
+
+        const askBtn = document.createElement('button');
+        askBtn.type = 'button';
+        askBtn.className = 'rounded-md border border-rose-200 bg-rose-50 px-2 py-0.5 text-[11px] font-semibold text-rose-700 hover:bg-rose-100';
+        askBtn.textContent = type === 'unclear' ? 'Ask Client' : 'Turn into Question';
+        askBtn.addEventListener('click', () => {
+          const currentVal = span.textContent.trim() || currentText;
+          const q = type === 'unclear' ? buildClarificationQuestionFromUnclear(currentVal) : buildQuestionFromMissing(currentVal);
+          addQuestionIfUnique(q);
+        });
+
+        const resolveBtn = document.createElement('button');
+        resolveBtn.type = 'button';
+        resolveBtn.className = 'rounded-md border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-[11px] font-semibold text-emerald-700 hover:bg-emerald-100';
+        resolveBtn.textContent = type === 'unclear' ? 'Clarify Now' : 'Record Decision';
+
+        const inlineForm = document.createElement('form');
+        inlineForm.className = 'gap-resolve-form hidden flex gap-1.5 pt-1';
+        const input = document.createElement('input');
+        input.type = 'text';
+        input.setAttribute('aria-label', type === 'unclear' ? 'Clarified requirement' : 'Decision');
+        input.placeholder = type === 'unclear' ? 'Enter clarified requirement...' : 'Enter decision / owner / constraint...';
+        input.className = 'flex-1 rounded-lg border border-slate-300 bg-white px-2.5 py-1 text-xs text-slate-800 focus:border-emerald-500 focus:outline-none';
+        const saveBtn = document.createElement('button');
+        saveBtn.type = 'submit';
+        saveBtn.className = 'rounded-lg bg-emerald-600 px-2.5 py-1 text-xs font-semibold text-white hover:bg-emerald-700';
+        saveBtn.textContent = 'Save';
+
+        inlineForm.appendChild(input);
+        inlineForm.appendChild(saveBtn);
+
+        resolveBtn.addEventListener('click', () => {
+          inlineForm.classList.toggle('hidden');
+          if (!inlineForm.classList.contains('hidden')) input.focus();
+        });
+
+        inlineForm.addEventListener('submit', (e) => {
+          e.preventDefault();
+          const answer = input.value.trim();
+          if (!answer) return;
+          pushUndo();
+          const label = type === 'unclear' ? `Clarified: ${answer}` : `Decision: ${answer}`;
+          state.confirmed.push(label);
+          state[type].splice(idx, 1);
+          state.resolvedCount += 1;
+          recalculateClarity();
+          renderAll();
+          saveCurrentProject();
+          showToast('Resolved and promoted to Confirmed Requirements');
+        });
+
+        actions.appendChild(askBtn);
+        actions.appendChild(resolveBtn);
+        li.appendChild(actions);
+        li.appendChild(inlineForm);
+        return li;
+      }
+
+      function renderAll() {
+        const listConfirmed = document.getElementById('list-confirmed');
+        const listUnclear = document.getElementById('list-unclear');
+        const listMissing = document.getElementById('list-missing');
+        const listQuotes = document.getElementById('list-quotes');
+        const listChecklist = document.getElementById('list-checklist');
+        const listQuestions = document.getElementById('list-questions');
+
+        listConfirmed.innerHTML = '';
+        state.confirmed.forEach((item, idx) => {
+          listConfirmed.appendChild(createEditableRow(
+            item,
+            (val) => { state.confirmed[idx] = val; },
+            () => { state.confirmed.splice(idx, 1); renderAll(); }
+          ));
+        });
+
+        listUnclear.innerHTML = '';
+        state.unclear.forEach((item, idx) => {
+          listUnclear.appendChild(createActionableGapRow(item, idx, 'unclear'));
+        });
+
+        listMissing.innerHTML = '';
+        state.missing.forEach((item, idx) => {
+          listMissing.appendChild(createActionableGapRow(item, idx, 'missing'));
+        });
+
+        listQuotes.innerHTML = '';
+        state.quotes.forEach((item) => {
+          const li = document.createElement('li');
+          li.className = 'rounded-xl border-l-2 border-[#0D9488] bg-teal-50/60 px-3 py-2 italic text-slate-700';
+          li.textContent = item.startsWith('"') ? item : ('"' + item + '"');
+          listQuotes.appendChild(li);
+        });
+
+        listChecklist.innerHTML = '';
+        state.checklist.forEach((item, idx) => {
+          const li = document.createElement('li');
+          li.className = 'flex items-center justify-between gap-2 rounded-xl bg-slate-50/90 px-3 py-2 transition hover:bg-slate-100';
+
+          const left = document.createElement('div');
+          left.className = 'flex flex-1 items-center gap-2.5';
+
+          const cb = document.createElement('input');
+          cb.type = 'checkbox';
+          cb.checked = item.done;
+          cb.className = 'h-4 w-4 rounded border-slate-300 text-[#2563EB] focus:ring-blue-500';
+          cb.addEventListener('change', () => {
+            pushUndo();
+            state.checklist[idx].done = cb.checked;
+            recalculateClarity();
+            renderAll();
+            saveCurrentProject();
+          });
+
+          const span = document.createElement('span');
+          span.contentEditable = 'true';
+          span.setAttribute('role', 'textbox');
+          span.setAttribute('aria-label', 'Edit deliverable');
+          span.textContent = item.text;
+          span.className = 'flex-1 outline-none focus:rounded focus:bg-white focus:px-1 focus:ring-2 focus:ring-blue-300 ' + (item.done ? 'line-through text-slate-400' : '');
+          span.addEventListener('blur', () => {
+            const val = span.textContent.trim();
+            if (val === item.text) return;
+            pushUndo();
+            if (!val) {
+              state.checklist.splice(idx, 1);
+              recalculateClarity();
+              renderAll();
+              saveCurrentProject();
+              return;
+            }
+            state.checklist[idx].text = val;
+            saveCurrentProject();
+          });
+
+          left.appendChild(cb);
+          left.appendChild(span);
+
+          const delBtn = document.createElement('button');
+          delBtn.type = 'button';
+          delBtn.className = 'shrink-0 text-slate-400 hover:text-[#F43F5E]';
+          delBtn.setAttribute('aria-label', 'Remove deliverable');
+          delBtn.innerHTML = '&times;';
+          delBtn.addEventListener('click', () => {
+            pushUndo();
+            state.checklist.splice(idx, 1);
+            recalculateClarity();
+            renderAll();
+            saveCurrentProject();
+          });
+
+          li.appendChild(left);
+          li.appendChild(delBtn);
+          listChecklist.appendChild(li);
+        });
+
+        listQuestions.innerHTML = '';
+        state.questions.forEach((item, idx) => {
+          const li = document.createElement('li');
+          li.className = 'rounded-xl bg-rose-50/60 px-3 py-2';
+          const row = document.createElement('div');
+          row.className = 'flex items-start justify-between gap-2';
+
+          const span = document.createElement('span');
+          span.contentEditable = 'true';
+          span.setAttribute('role', 'textbox');
+          span.setAttribute('aria-label', 'Edit question');
+          span.className = 'flex-1 outline-none focus:rounded focus:bg-white focus:px-1 focus:ring-2 focus:ring-rose-300';
+          span.textContent = item;
+          span.addEventListener('blur', () => {
+            const val = span.textContent.trim();
+            if (val === state.questions[idx]) return;
+            pushUndo();
+            if (!val) {
+              state.questions.splice(idx, 1);
+              recalculateClarity();
+              renderAll();
+              saveCurrentProject();
+              return;
+            }
+            state.questions[idx] = val;
+            saveCurrentProject();
+          });
+
+          const delBtn = document.createElement('button');
+          delBtn.type = 'button';
+          delBtn.className = 'shrink-0 text-slate-400 hover:text-[#F43F5E]';
+          delBtn.setAttribute('aria-label', 'Remove question');
+          delBtn.innerHTML = '&times;';
+          delBtn.addEventListener('click', () => {
+            pushUndo();
+            state.questions.splice(idx, 1);
+            recalculateClarity();
+            renderAll();
+            saveCurrentProject();
+          });
+
+          row.appendChild(span);
+          row.appendChild(delBtn);
+          li.appendChild(row);
+          listQuestions.appendChild(li);
+        });
+
+        els.summaryStats.textContent =
+          `${state.confirmed.length} confirmed \u2022 ${state.missing.length} missing \u2022 ${state.questions.length} questions`;
+      }
+
+      function formatBriefMarkdown() {
+        const lines = [
+          `# ${state.title || state.domain} — Project Brief (${state.status})`,
+          `Type: ${state.domain} | Clarity Score: ${state.clarityPct}%`,
+          '',
+          '## 1. Confirmed Requirements',
+          ...(state.confirmed.length ? state.confirmed.map((x) => '- ' + x) : ['- None']),
+          '',
+          '## 2. Unclear Wording',
+          ...(state.unclear.length ? state.unclear.map((x) => '- ' + x) : ['- None']),
+          '',
+          '## 3. Missing Decisions',
+          ...(state.missing.length ? state.missing.map((x) => '- ' + x) : ['- None']),
+          '',
+          '## 4. Relevant Quotations',
+          ...(state.quotes.length ? state.quotes.map((x) => '> ' + x) : ['- None']),
+          '',
+          '## 5. Deliverables Checklist',
+          ...(state.checklist.length ? state.checklist.map((x) => `- [${x.done ? 'x' : ' '}] ${x.text}`) : ['- None']),
+          '',
+          '## 6. Client Clarification Questions',
+          ...(state.questions.length ? state.questions.map((x, i) => `${i + 1}. ${x}`) : ['- None'])
+        ];
+        return lines.join('\n');
+      }
+
+      function formatClientClarificationMessage() {
+        return [
+          `Hi there,`,
+          ``,
+          `Thanks for sharing your request for **${state.title || state.domain}** (${state.domain}). Before we lock scope and timeline, could you please confirm the following points?`,
+          ``,
+          ...(state.questions.length ? state.questions.map((q, i) => `${i + 1}. ${q}`) : ['1. Please confirm your target launch date and key deliverables.']),
+          ``,
+          `Once confirmed, we can finalize the kickoff plan right away.`
+        ].join('\n');
+      }
+
+      function formatKickoffHandoff() {
+        return [
+          `# Kickoff & Scope Handoff — ${state.title || state.domain}`,
+          `Status: ${state.status} | Clarity: ${state.clarityPct}%`,
+          '',
+          '## Confirmed Scope & Decisions',
+          ...(state.confirmed.length ? state.confirmed.map((x) => `- ${x}`) : ['- None']),
+          '',
+          '## Open Gaps Remaining',
+          ...(state.missing.length ? state.missing.map((x) => `- ${x}`) : ['- None']),
+          '',
+          '## Deliverables Checklist',
+          ...(state.checklist.length ? state.checklist.map((x) => `- [${x.done ? 'x' : ' '}] ${x.text}`) : ['- None'])
+        ].join('\n');
+      }
+
+      function setAnalysingState(active) {
+        state.isAnalysing = active;
+        els.analyseBtn.disabled = active;
+        els.analyseSpinner.classList.toggle('hidden', !active);
+        els.analyseTimer.classList.toggle('hidden', !active);
+        els.analyseLabel.textContent = active
+          ? (state.mode === 'revision' ? 'Analysing Revision...' : 'Analysing...')
+          : (state.mode === 'revision' ? 'Analyse Revision \u2192' : 'Analyse & Save \u2192');
+
+        if (active) {
+          els.scanContainer.innerHTML = '<div class="scan-overlay"><div class="scan-beam"></div></div>';
+          const startedAt = performance.now();
+          els.analyseTimer.textContent = '0.0s';
+          state.timerHandle = setInterval(() => {
+            els.analyseTimer.textContent = ((performance.now() - startedAt) / 1000).toFixed(1) + 's';
+          }, 100);
+        } else {
+          els.scanContainer.innerHTML = '';
+          if (state.timerHandle) {
+            clearInterval(state.timerHandle);
+            state.timerHandle = null;
+          }
+        }
+      }
+
+      async function analyseWithAI(rawText, shouldSave = true) {
+        if (state.isAnalysing) return;
+        const text = rawText.trim();
+        setError('');
+
+        if (!text) {
+          setError('Enter a project request before analysing.');
+          return;
+        }
+
+        const projectMeta = {
+          title: els.metaTitle.value.trim(),
+          domainHint: els.metaDomain.value.trim(),
+          timelineHint: els.metaTimeline.value.trim(),
+          budgetHint: els.metaBudget.value.trim(),
+          audience: els.metaAudience.value.trim()
+        };
+
+        const isRev = state.mode === 'revision' && state.activeId;
+        const payload = isRev
+          ? {
+              mode: 'revision',
+              rawText: state.rawText || text,
+              followUpText: text,
+              existingBrief: currentBriefObject(),
+              projectMeta
+            }
+          : { mode: 'standard', rawText: text, projectMeta };
+
+        setAnalysingState(true);
+        const controller = new AbortController();
+        const abortTimer = setTimeout(() => controller.abort(), 180000);
+        try {
+          const response = await fetch('/api/analyze', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload),
+            signal: controller.signal
+          });
+
+          const data = await response.json().catch(() => ({}));
+          if (!response.ok) {
+            throw new Error(data.error || `Analysis failed (${response.status})`);
+          }
+
+          if (isRev) {
+            const nextVersion = `v${state.revisions.length + 1}`;
+            state.revisions.push({
+              version: nextVersion,
+              savedAt: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+              brief: data.brief,
+              revisionSummary: data.revisionSummary || null
+            });
+            applyBriefToState(state.rawText, data.brief, {
+              id: state.activeId,
+              title: state.title,
+              status: 'Revised',
+              aiClarityPct: data.brief.clarityPct,
+              resolvedCount: state.resolvedCount,
+              revisions: state.revisions,
+              revisionSummary: data.revisionSummary || null,
+              provider: data.provider,
+              modelUsed: data.modelUsed,
+              fallbackUsed: data.fallbackUsed
+            });
+            setMode('standard');
+            showToast(`Saved revision ${nextVersion}`);
+          } else {
+            state.revisions = [];
+            applyBriefToState(text, data.brief, {
+              aiClarityPct: data.brief.clarityPct,
+              resolvedCount: 0,
+              provider: data.provider,
+              modelUsed: data.modelUsed,
+              fallbackUsed: data.fallbackUsed
+            });
+            showToast('Brief analysed and saved!');
+          }
+
+          if (shouldSave) {
+            saveCurrentProject();
+          }
+          els.outputGrid.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        } catch (err) {
+          setError(err?.name === 'AbortError'
+            ? 'Analysis timed out. Please try again in a moment.'
+            : (err.message || 'Unable to reach AI analysis service.'));
+        } finally {
+          clearTimeout(abortTimer);
+          setAnalysingState(false);
+        }
+      }
+
+      async function checkHealth() {
+        try {
+          const res = await fetch('/api/health');
+          const data = await res.json().catch(() => ({}));
+          if (res.ok && data?.ok) {
+            if (data.hasServerApiKey) {
+              els.serverStatusDot.className = 'h-2 w-2 rounded-full bg-emerald-400';
+              els.serverStatusText.textContent = `${data.provider === 'openrouter' ? 'OpenRouter' : 'Gemini'} Ready`;
+            } else {
+              els.serverStatusDot.className = 'h-2 w-2 rounded-full bg-amber-400';
+              els.serverStatusText.textContent = 'API Key Missing';
+            }
+          } else {
+            els.serverStatusDot.className = 'h-2 w-2 rounded-full bg-rose-400';
+            els.serverStatusText.textContent = 'Offline';
+          }
+        } catch {
+          els.serverStatusDot.className = 'h-2 w-2 rounded-full bg-rose-400';
+          els.serverStatusText.textContent = 'Offline';
+        }
+      }
+
+      function initFullPage3D() {
+        const canvas = document.getElementById('bg-3d-canvas');
+        if (!canvas || typeof THREE === 'undefined') return;
+        const reducedMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        try {
+          const renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true });
+          renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+          const scene = new THREE.Scene();
+          const camera = new THREE.PerspectiveCamera(50, window.innerWidth / Math.max(window.innerHeight, 1), 0.1, 100);
+          camera.position.z = 13;
+
+          const group = new THREE.Group();
+          scene.add(group);
+
+          const particleCount = 90;
+          const pGeo = new THREE.BufferGeometry();
+          const positions = new Float32Array(particleCount * 3);
+          for (let i = 0; i < particleCount; i++) {
+            positions[i * 3] = (Math.random() - 0.5) * 24;
+            positions[i * 3 + 1] = (Math.random() - 0.5) * 16;
+            positions[i * 3 + 2] = (Math.random() - 0.5) * 10 - 2;
+          }
+          pGeo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+          const pMat = new THREE.PointsMaterial({ color: 0x2563EB, size: 0.065, transparent: true, opacity: 0.25 });
+          const particles = new THREE.Points(pGeo, pMat);
+          group.add(particles);
+
+          const shapes = [];
+          const specs = [
+            { geo: new THREE.IcosahedronGeometry(1.3, 0), color: 0x38BDF8, pos: [-7.2, 3.9, -2], speed: [0.003, 0.005], opacity: 0.14 },
+            { geo: new THREE.OctahedronGeometry(1.0, 0), color: 0x0D9488, pos: [7.4, 3.6, -1.5], speed: [-0.004, 0.006], opacity: 0.14 },
+            { geo: new THREE.BoxGeometry(1.1, 1.1, 1.1), color: 0x7C3AED, pos: [-6.6, -3.7, -1], speed: [0.005, -0.004], opacity: 0.10 },
+            { geo: new THREE.TetrahedronGeometry(1.1, 0), color: 0x2563EB, pos: [6.8, -3.6, -2.2], speed: [0.006, 0.003], opacity: 0.10 },
+            { geo: new THREE.TorusKnotGeometry(0.8, 0.18, 48, 8), color: 0x0D9488, pos: [0.3, 4.4, -3.5], speed: [0.003, 0.004], opacity: 0.10 },
+            { geo: new THREE.DodecahedronGeometry(0.95, 0), color: 0x7C3AED, pos: [-0.2, -4.3, -2.5], speed: [-0.004, -0.005], opacity: 0.10 },
+            { geo: new THREE.BoxGeometry(0.75, 0.75, 0.75), color: 0x38BDF8, pos: [-3.2, 0.9, -4.2], speed: [0.006, 0.006], opacity: 0.12 },
+            { geo: new THREE.OctahedronGeometry(0.8, 0), color: 0x7C3AED, pos: [3.8, -0.7, -3.8], speed: [-0.005, 0.004], opacity: 0.10 }
+          ];
+
+          specs.forEach((s, idx) => {
+            const mat = new THREE.MeshBasicMaterial({ color: s.color, wireframe: true, transparent: true, opacity: s.opacity });
+            const mesh = new THREE.Mesh(s.geo, mat);
+            mesh.position.set(s.pos[0], s.pos[1], s.pos[2]);
+            group.add(mesh);
+            shapes.push({ mesh, baseY: s.pos[1], phase: idx * 0.9, sx: s.speed[0], sy: s.speed[1] });
+          });
+
+          function resize() {
+            const w = window.innerWidth;
+            const h = window.innerHeight;
+            renderer.setSize(w, h, false);
+            camera.aspect = w / Math.max(h, 1);
+            camera.updateProjectionMatrix();
+          }
+          resize();
+          window.addEventListener('resize', resize);
+
+          if (reducedMotion) {
+            renderer.render(scene, camera);
+            return;
+          }
+
+          let mouseX = 0;
+          let mouseY = 0;
+          window.addEventListener('mousemove', (e) => {
+            mouseX = (e.clientX / window.innerWidth - 0.5) * 0.8;
+            mouseY = (e.clientY / window.innerHeight - 0.5) * 0.5;
+          });
+
+          let t = 0;
+          function animate() {
+            requestAnimationFrame(animate);
+            t += 0.014;
+            shapes.forEach((item) => {
+              item.mesh.rotation.x += item.sx;
+              item.mesh.rotation.y += item.sy;
+              item.mesh.position.y = item.baseY + Math.sin(t + item.phase) * 0.24;
+            });
+            particles.rotation.y += 0.0007;
+            const scrollShift = (window.scrollY || 0) * 0.002;
+            group.rotation.y += (mouseX - group.rotation.y) * 0.04;
+            group.rotation.x += (mouseY + scrollShift - group.rotation.x) * 0.04;
+            renderer.render(scene, camera);
+          }
+          animate();
+        } catch {
+          // WebGL unavailable
+        }
+      }
+
+      // Event Bindings
+      els.requestInput.addEventListener('input', () => {
+        updateCharCount();
+        setError('');
+      });
+
+      els.requestInput.addEventListener('keydown', (e) => {
+        if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
+          e.preventDefault();
+          analyseWithAI(els.requestInput.value, true);
+        }
+      });
+
+      els.toggleContextBtn.addEventListener('click', () => {
+        const hidden = els.contextFields.classList.toggle('hidden');
+        els.toggleContextBtn.setAttribute('aria-expanded', String(!hidden));
+        els.contextChevron.innerHTML = hidden ? '&#9656;' : '&#9662;';
+      });
+
+      els.modeStandardBtn.addEventListener('click', () => setMode('standard'));
+      els.modeRevisionBtn.addEventListener('click', () => setMode('revision'));
+
+      els.mobileMenuBtn.addEventListener('click', () => els.samplesPanel.scrollIntoView({ behavior: 'smooth', block: 'center' }));
+      els.jumpHistoryBtn.addEventListener('click', () => els.historyPanel.scrollIntoView({ behavior: 'smooth', block: 'center' }));
+
+      els.heroTryBtn.addEventListener('click', () => {
+        els.requestInput.focus();
+        els.requestInput.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      });
+
+      els.heroExampleBtn.addEventListener('click', () => {
+        els.requestInput.value = DEMO_SCENARIOS.detailedSpec;
+        updateCharCount();
+        setError('');
+        setMode('standard');
+        analyseWithAI(els.requestInput.value, true);
+      });
+
+      els.pasteBtn.addEventListener('click', async () => {
+        try {
+          const text = await navigator.clipboard.readText();
+          if (text) {
+            els.requestInput.value = text.slice(0, 20000);
+            updateCharCount();
+            setError('');
+            showToast('Pasted from clipboard');
+          }
+        } catch {
+          els.requestInput.focus();
+          showToast('Clipboard permission unavailable');
+        }
+      });
+
+      els.cycleSamplesBtn.addEventListener('click', () => {
+        if (sampleButtons.length === 0) return;
+        const btn = sampleButtons[sampleCycleIdx % sampleButtons.length];
+        sampleCycleIdx += 1;
+        els.requestInput.value = btn.getAttribute('data-sample');
+        updateCharCount();
+        setError('');
+      });
+
+      els.analyseBtn.addEventListener('click', () => analyseWithAI(els.requestInput.value, true));
+
+      els.clearBtn.addEventListener('click', () => {
+        els.requestInput.value = '';
+        updateCharCount();
+        setError('');
+        setMode('standard');
+        state.activeId = null;
+        state.title = '';
+        state.status = 'Draft';
+        state.rawText = '';
+        state.domain = 'General Website';
+        state.aiClarityPct = 0;
+        state.clarityPct = 0;
+        state.resolvedCount = 0;
+        state.confirmed = [];
+        state.unclear = [];
+        state.missing = [];
+        state.quotes = [];
+        state.checklist = [];
+        state.questions = [];
+        state.revisions = [];
+        state.activeRevIdx = -1;
+        state.revisionSummary = null;
+        state.undoStack = [];
+        state.redoStack = [];
+        updateUndoRedoButtons();
+        els.activeProjectTitle.value = '';
+        els.activeProjectStatus.value = 'Draft';
+        els.footerStatusBadge.textContent = 'Draft Brief';
+        els.detectedTypeBadge.textContent = 'Type: General Website';
+        els.heroDomainBadge.textContent = 'General Website';
+        els.providerTraceBadge.textContent = '';
+        els.providerTraceBadge.classList.add('hidden');
+        els.modeRevisionBtn.disabled = true;
+        els.activeToolbar.classList.add('hidden');
+        els.revisionSummaryPanel.classList.add('hidden');
+        els.outputGrid.classList.add('hidden');
+        els.emptyState.classList.remove('hidden');
+        els.summaryStats.textContent = '0 confirmed \u2022 0 missing \u2022 0 questions';
+        renderAll();
+        updateClarityUI();
+        renderRevisionPills();
+        renderHistory();
+      });
+
+      scenarioButtons.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const key = btn.getAttribute('data-scenario');
+          const text = DEMO_SCENARIOS[key];
+          if (!text) return;
+          if (key === 'scopeCreep' && state.activeId) {
+            setMode('revision');
+          } else {
+            setMode('standard');
+          }
+          els.requestInput.value = text;
+          updateCharCount();
+          setError('');
+          analyseWithAI(text, true);
+        });
+      });
+
+      sampleButtons.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          setMode('standard');
+          els.requestInput.value = btn.getAttribute('data-sample');
+          updateCharCount();
+          setError('');
+          analyseWithAI(els.requestInput.value, true);
+        });
+      });
+
+      els.resetClarityBtn.addEventListener('click', () => {
+        state.clarityPct = state.aiClarityPct;
+        updateClarityUI(computeExplainableClarity());
+        saveCurrentProject();
+        showToast('Reverted to AI Clarity Score');
+      });
+
+      els.historySearch.addEventListener('input', renderHistory);
+      els.historyStatusFilter.addEventListener('change', renderHistory);
+      els.clearHistoryBtn.addEventListener('click', () => {
+        state.activeId = null;
+        writeHistory([]);
+        renderHistory();
+        showToast('Previous projects cleared');
+      });
+
+      els.activeProjectTitle.addEventListener('blur', () => {
+        state.title = els.activeProjectTitle.value.trim() || state.domain;
+        saveCurrentProject();
+      });
+
+      els.activeProjectStatus.addEventListener('change', () => {
+        state.status = els.activeProjectStatus.value;
+        els.footerStatusBadge.textContent = state.status + ' Brief';
+        saveCurrentProject();
+        showToast(`Status updated to ${state.status}`);
+      });
+
+      els.undoBtn.addEventListener('click', () => {
+        if (state.undoStack.length === 0) return;
+        state.redoStack.push(snapshotEditable());
+        const prev = state.undoStack.pop();
+        applySnapshot(prev);
+        updateUndoRedoButtons();
+      });
+
+      els.redoBtn.addEventListener('click', () => {
+        if (state.redoStack.length === 0) return;
+        state.undoStack.push(snapshotEditable());
+        const next = state.redoStack.pop();
+        applySnapshot(next);
+        updateUndoRedoButtons();
+      });
+
+      els.duplicateRevBtn.addEventListener('click', () => {
+        if (!state.activeId) return;
+        const nextVersion = `v${state.revisions.length + 1}`;
+        state.revisions.push({
+          version: nextVersion,
+          savedAt: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+          brief: currentBriefObject(),
+          revisionSummary: state.revisionSummary
+        });
+        state.activeRevIdx = state.revisions.length - 1;
+        state.status = 'Revised';
+        els.activeProjectStatus.value = 'Revised';
+        els.footerStatusBadge.textContent = 'Revised Brief';
+        renderRevisionPills();
+        saveCurrentProject();
+        showToast(`Saved snapshot ${nextVersion}`);
+      });
+
+      document.querySelectorAll('.add-item-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const target = btn.getAttribute('data-add');
+          pushUndo();
+          if (target === 'checklist') {
+            state.checklist.push({ text: 'New deliverable', done: false });
+          } else if (state[target]) {
+            state[target].push('New item');
+          }
+          recalculateClarity();
+          renderAll();
+          saveCurrentProject();
+        });
+      });
+
+      els.copyFullBtn.addEventListener('click', () => copyText(formatBriefMarkdown(), 'Full brief copied!'));
+      els.copyClientMsgBtn.addEventListener('click', () => copyText(formatClientClarificationMessage(), 'Client clarification message copied!'));
+      els.copyHandoffBtn.addEventListener('click', () => copyText(formatKickoffHandoff(), 'Kickoff handoff copied!'));
+      els.copyQuestionsBtn.addEventListener('click', () => {
+        const qText = state.questions.map((q, i) => `${i + 1}. ${q}`).join('\n');
+        copyText(qText, 'Clarification questions copied!');
+      });
+
+      els.downloadMdBtn.addEventListener('click', () => {
+        const blob = new Blob([formatBriefMarkdown()], { type: 'text/markdown;charset=utf-8' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'BriefReady-Draft-Brief.md';
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+        showToast('Downloaded BriefReady-Draft-Brief.md');
+      });
+
+      initFullPage3D();
+      updateCharCount();
+      renderHistory();
+      checkHealth();
+    })();
+  </script>
+</body>
+</html>
